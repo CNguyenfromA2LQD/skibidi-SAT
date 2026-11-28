@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 import config
+import sat_bank
 
 
 def get_conn() -> sqlite3.Connection:
@@ -189,125 +190,64 @@ def delete_session(token: str) -> None:
 
 
 def get_seed_exams() -> List[Dict[str, Any]]:
-    return [
-        {
-            "title": "Digital SAT Practice Test #1 (Reading, Writing & Math)",
-            "exam_type": "SAT",
-            "section": "Reading & Writing + Math",
-            "difficulty": "Medium",
-            "duration_minutes": 20,
-            "description": "Đề thi rút gọn chuẩn Digital SAT gồm Reading & Writing và Math, quy đổi thang điểm 400–1600.",
-            "questions": [
-                {
-                    "id": "sat_q1",
-                    "type": "mcq",
-                    "skill": "Reading & Writing — Words in Context",
-                    "passage": "Marine biologist Dr. Elena Rostova argued that coral reefs are far more ________ than previously assumed: after severe bleaching events in 2023, several shallow-water colonies regenerated within eighteen months.",
-                    "prompt": "Which choice completes the text with the most logical and precise word?",
-                    "options": ["A. resilient", "B. fragile", "C. obsolete", "D. uniform"],
-                    "correct_answer": "A",
-                    "explanation": "'Resilient' means able to recover quickly from difficult conditions, matching the evidence that reefs regenerated within 18 months."
-                },
-                {
-                    "id": "sat_q2",
-                    "type": "mcq",
-                    "skill": "Reading & Writing — Standard English Conventions",
-                    "passage": "Developed in 1969 by computer scientists at UCLA and Stanford, ARPANET laid the technical foundation for the modern ________ packet-switching architecture enabled independent networks to communicate reliably.",
-                    "prompt": "Which choice completes the text so that it conforms to Standard English conventions?",
-                    "options": ["A. internet, its", "B. internet; its", "C. internet its", "D. internet, which its"],
-                    "correct_answer": "B",
-                    "explanation": "Two independent clauses must be joined with a semicolon (';') rather than a comma splice."
-                },
-                {
-                    "id": "sat_q3",
-                    "type": "mcq",
-                    "skill": "Math — Linear Equations",
-                    "passage": "",
-                    "prompt": "If 3(2x - 5) = 4x + 7, what is the value of x?",
-                    "options": ["A. 6", "B. 9", "C. 11", "D. 14"],
-                    "correct_answer": "C",
-                    "explanation": "6x - 15 = 4x + 7 => 2x = 22 => x = 11."
-                },
-                {
-                    "id": "sat_q4",
-                    "type": "mcq",
-                    "skill": "Math — Quadratic Functions",
-                    "passage": "",
-                    "prompt": "The function f(x) = x² - 8x + 19 reaches its minimum value at x = h. What is f(h)?",
-                    "options": ["A. 3", "B. 4", "C. 11", "D. 19"],
-                    "correct_answer": "A",
-                    "explanation": "Vertex x = -b/(2a) = 4. Therefore f(4) = 16 - 32 + 19 = 3."
-                },
-                {
-                    "id": "sat_q5",
-                    "type": "mcq",
-                    "skill": "Math — Probability & Data Analysis",
-                    "passage": "A university survey of 200 students found that 120 study Python, 90 study Economics, and 40 study both.",
-                    "prompt": "If a student is selected at random from the 200 surveyed, what is the probability that the student studies neither Python nor Economics?",
-                    "options": ["A. 0.15", "B. 0.20", "C. 0.25", "D. 0.30"],
-                    "correct_answer": "A",
-                    "explanation": "|P ∪ E| = 120 + 90 - 40 = 170. Neither = 30. Probability = 30/200 = 0.15."
-                }
-            ],
-        },
-        {
-            "title": "IELTS Academic Practice Test #1 (Reading & Writing Task 2)",
-            "exam_type": "IELTS",
-            "section": "Reading + Writing Task 2",
-            "difficulty": "Hard",
-            "duration_minutes": 35,
-            "description": "Đề IELTS Academic kết hợp Reading và Writing Task 2 chấm theo 4 tiêu chí chuẩn Band 0.0–9.0.",
-            "questions": [
-                {
-                    "id": "ielts_q1",
-                    "type": "mcq",
-                    "skill": "IELTS Reading — True / False / Not Given",
-                    "passage": "Urban vertical farming uses controlled-environment agriculture to grow leafy greens inside stacked indoor layers. While it cuts water consumption by up to 95% compared to open-field farming, high electricity demand for LED lighting currently limits its profitability for staple grain crops such as wheat and rice.",
-                    "prompt": "Statement: Vertical farming is currently more profitable than open-field farming for growing wheat.",
-                    "options": ["A. TRUE", "B. FALSE", "C. NOT GIVEN"],
-                    "correct_answer": "B",
-                    "explanation": "The passage states high electricity demand limits profitability for staple grain crops such as wheat."
-                },
-                {
-                    "id": "ielts_q2",
-                    "type": "mcq",
-                    "skill": "IELTS Reading — Detail Comprehension",
-                    "passage": "Urban vertical farming uses controlled-environment agriculture to grow leafy greens inside stacked indoor layers. While it cuts water consumption by up to 95% compared to open-field farming, high electricity demand for LED lighting currently limits its profitability for staple grain crops such as wheat and rice.",
-                    "prompt": "What is identified as the primary environmental advantage of vertical farming in the passage?",
-                    "options": [
-                        "A. Zero electricity usage",
-                        "B. Up to 95% reduction in water consumption",
-                        "C. Higher wheat yields per hectare",
-                        "D. Elimination of LED lighting"
-                    ],
-                    "correct_answer": "B",
-                    "explanation": "The text directly highlights cutting water consumption by up to 95% compared to open-field farming."
-                },
-                {
-                    "id": "ielts_q3",
-                    "type": "mcq",
-                    "skill": "IELTS Reading — Inference",
-                    "passage": "Recent longitudinal studies suggest that bilingual children often develop stronger executive control—the ability to switch tasks and filter distractions—earlier than monolingual peers, though vocabulary size in each individual language may initially appear slightly smaller.",
-                    "prompt": "Which conclusion is best supported by the passage?",
-                    "options": [
-                        "A. Bilingualism permanently reduces total vocabulary.",
-                        "B. Managing two languages may accelerate task-switching skills.",
-                        "C. Monolingual children cannot develop executive control.",
-                        "D. Bilingual children perform worse in reading comprehension."
-                    ],
-                    "correct_answer": "B",
-                    "explanation": "The passage links bilingualism with earlier development of executive control (task switching)."
-                },
-                {
-                    "id": "ielts_q4",
-                    "type": "essay",
-                    "skill": "IELTS Writing Task 2 — Opinion Essay",
-                    "passage": "Write at least 150–250 words. Claude AI evaluates Task Response, Coherence & Cohesion, Lexical Resource, and Grammatical Range & Accuracy.",
-                    "prompt": "Some people believe that artificial intelligence tools should be freely allowed in university assignments, while others argue they hinder critical thinking. Discuss both views and give your own opinion.",
-                    "options": [],
-                    "correct_answer": "",
-                    "explanation": "Address both views clearly, state your position, organize into 4 cohesive paragraphs, and use varied academic vocabulary."
-                }
-            ],
-        },
-    ]
+    ielts_exam = {
+        "title": "IELTS Academic Practice Test #1 (Reading & Writing Task 2)",
+        "exam_type": "IELTS",
+        "section": "Reading + Writing Task 2",
+        "difficulty": "Hard",
+        "duration_minutes": 35,
+        "description": "Đề IELTS Academic kết hợp Reading và Writing Task 2 chấm theo 4 tiêu chí chuẩn Band 0.0–9.0.",
+        "questions": [
+            {
+                "id": "ielts_q1",
+                "type": "mcq",
+                "skill": "IELTS Reading — True / False / Not Given",
+                "passage": "Urban vertical farming uses controlled-environment agriculture to grow leafy greens inside stacked indoor layers. While it cuts water consumption by up to 95% compared to open-field farming, high electricity demand for LED lighting currently limits its profitability for staple grain crops such as wheat and rice.",
+                "prompt": "Statement: Vertical farming is currently more profitable than open-field farming for growing wheat.",
+                "options": ["A. TRUE", "B. FALSE", "C. NOT GIVEN"],
+                "correct_answer": "B",
+                "explanation": "The passage states high electricity demand limits profitability for staple grain crops such as wheat."
+            },
+            {
+                "id": "ielts_q2",
+                "type": "mcq",
+                "skill": "IELTS Reading — Detail Comprehension",
+                "passage": "Urban vertical farming uses controlled-environment agriculture to grow leafy greens inside stacked indoor layers. While it cuts water consumption by up to 95% compared to open-field farming, high electricity demand for LED lighting currently limits its profitability for staple grain crops such as wheat and rice.",
+                "prompt": "What is identified as the primary environmental advantage of vertical farming in the passage?",
+                "options": [
+                    "A. Zero electricity usage",
+                    "B. Up to 95% reduction in water consumption",
+                    "C. Higher wheat yields per hectare",
+                    "D. Elimination of LED lighting"
+                ],
+                "correct_answer": "B",
+                "explanation": "The text directly highlights cutting water consumption by up to 95% compared to open-field farming."
+            },
+            {
+                "id": "ielts_q3",
+                "type": "mcq",
+                "skill": "IELTS Reading — Inference",
+                "passage": "Recent longitudinal studies suggest that bilingual children often develop stronger executive control—the ability to switch tasks and filter distractions—earlier than monolingual peers, though vocabulary size in each individual language may initially appear slightly smaller.",
+                "prompt": "Which conclusion is best supported by the passage?",
+                "options": [
+                    "A. Bilingualism permanently reduces total vocabulary.",
+                    "B. Managing two languages may accelerate task-switching skills.",
+                    "C. Monolingual children cannot develop executive control.",
+                    "D. Bilingual children perform worse in reading comprehension."
+                ],
+                "correct_answer": "B",
+                "explanation": "The passage links bilingualism with earlier development of executive control (task switching)."
+            },
+            {
+                "id": "ielts_q4",
+                "type": "essay",
+                "skill": "IELTS Writing Task 2 — Opinion Essay",
+                "passage": "Write at least 150–250 words. Claude AI evaluates Task Response, Coherence & Cohesion, Lexical Resource, and Grammatical Range & Accuracy.",
+                "prompt": "Some people believe that artificial intelligence tools should be freely allowed in university assignments, while others argue they hinder critical thinking. Discuss both views and give your own opinion.",
+                "options": [],
+                "correct_answer": "",
+                "explanation": "Address both views clearly, state your position, organize into 4 cohesive paragraphs, and use varied academic vocabulary."
+            }
+        ],
+    }
+    return sat_bank.get_sat_exams() + [ielts_exam]
