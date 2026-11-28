@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>let's skibidi SAT — SAT &amp; IELTS AI Practice</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] } } }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="brandBtn" type="button" class="flex items-center gap-2.5 text-left focus:outline-none">
+          <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center shadow-sm text-xs shrink-0">SKB</span>
+          <div class="leading-tight truncate">
+            <div class="font-bold text-base tracking-tight">let's skibidi SAT</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">SAT &amp; IELTS AI Studio</div>
+          </div>
+        </button>
+        <nav id="mainNav" class="hidden md:flex items-center gap-1 ml-3"></nav>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="apiStatusPill" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hidden sm:inline-flex items-center gap-1.5">
+          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="apiText">Claude AI</span>
+        </span>
+        <button id="langToggleBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">VI ⇄ EN</button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle theme" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm">
+          <span id="themeIcon">🌙</span>
+        </button>
+        <div id="userArea" class="flex items-center gap-2"></div>
+      </div>
+    </div>
+    <div id="mobileNav" class="md:hidden hidden border-t border-slate-200 dark:border-slate-800 px-4 py-2 flex gap-2 overflow-x-auto bg-white dark:bg-slate-900"></div>
+  </header>
+
+  <main id="appRoot" class="max-w-6xl mx-auto px-4 py-6 sm:py-8"></main>
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+  <div id="modalOverlay" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modalCard" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 fade-in"></div>
+  </div>
+
+  <script>
+    const I18N = {
+      vi: {
+        navExams: "Kho đề thi", navHistory: "Lịch sử làm bài", navAdmin: "Quản trị Admin", logout: "Đăng xuất",
+        loginTitle: "Đăng nhập let's skibidi SAT", registerTitle: "Đăng ký bằng Email",
+        noGoogle: "Xác thực trực tiếp bằng Email & Mật khẩu (không sử dụng Google OAuth).",
+        nameLabel: "Họ và tên", emailLabel: "Email", passLabel: "Mật khẩu (tối thiểu 6 ký tự)",
+        loginBtn: "Đăng nhập", registerBtn: "Tạo tài khoản",
+        toReg: "Chưa có tài khoản? Đăng ký ngay", toLogin: "Đã có tài khoản? Đăng nhập",
+        catalogTitle: "Kho đề SAT & IELTS chấm bài AI",
+        catalogSub: "Trả điểm dưới 1 phút, phân tích rõ phần làm đúng, lỗi sai và tùy chọn gửi kết quả về email.",
+        filterAll: "Tất cả", startExam: "Bắt đầu làm bài", questionsUnit: "câu hỏi", minutesUnit: "phút",
+        submitExam: "Nộp bài & Chấm AI", exitExam: "Thoát", flagBtn: "Đánh dấu", flaggedBtn: "Đã đánh dấu",
+        sendEmailOpt: "Gửi kết quả & phân tích chi tiết về email của tôi (tùy chọn)",
+        gradingTitle: "Python & Claude AI đang chấm bài...", gradingSub: "Hoàn tất trong vài giây (dưới 1 phút).",
+        scoreLabel: "Điểm số", accuracyLabel: "Độ chính xác", timeLabel: "Thời gian", engineLabel: "Bộ chấm",
+        summaryTitle: "Nhận xét tổng quan từ AI", planTitle: "Lộ trình cải thiện",
+        wrongTitle: "Phân tích lỗi sai", correctTitle: "Phần đã làm đúng",
+        yourAns: "Bạn chọn", correctAns: "Đáp án đúng", explanation: "Giải thích",
+        noMistakes: "Xuất sắc! Không có lỗi sai nào ở phần trắc nghiệm.",
+        backExams: "Quay lại kho đề", historyTitle: "Lịch sử làm bài của tôi", viewReport: "Xem phân tích",
+        adminTitle: "Bảng điều khiển Admin", adminSub: "Xem số người dùng, điểm thi các học viên và chỉnh sửa ngân hàng đề.",
+        statUsers: "Tổng người dùng", statSubs: "Bài đã hoàn thành", statSat: "SAT trung bình", statIelts: "IELTS trung bình",
+        tabSubs: "Kết quả thi", tabUsers: "Người dùng", tabExams: "Chỉnh sửa đề",
+        newExam: "+ Tạo đề mới", editBtn: "Sửa đề", delBtn: "Xóa", saveBtn: "Lưu thay đổi", cancelBtn: "Hủy",
+        searchPh: "Tìm theo tên, email hoặc đề thi...", wordCount: "Số từ"
+      },
+      en: {
+        navExams: "Exam Bank", navHistory: "My History", navAdmin: "Admin Panel", logout: "Sign Out",
+        loginTitle: "Sign in to let's skibidi SAT", registerTitle: "Register with Email",
+        noGoogle: "Direct Email & Password authentication (no Google OAuth).",
+        nameLabel: "Full Name", emailLabel: "Email", passLabel: "Password (min 6 chars)",
+        loginBtn: "Sign In", registerBtn: "Create Account",
+        toReg: "No account? Register here", toLogin: "Have an account? Sign in",
+        catalogTitle: "SAT & IELTS AI Practice Bank",
+        catalogSub: "Graded in under 1 minute with correct-answer highlights, mistake breakdown, and optional email report.",
+        filterAll: "All", startExam: "Start Practice", questionsUnit: "questions", minutesUnit: "mins",
+        submitExam: "Submit & AI Grade", exitExam: "Exit", flagBtn: "Flag", flaggedBtn: "Flagged",
+        sendEmailOpt: "Email me the detailed score report (optional)",
+        gradingTitle: "Python & Claude AI are grading...", gradingSub: "Completed in seconds (under 1 minute).",
+        scoreLabel: "Score", accuracyLabel: "Accuracy", timeLabel: "Time Spent", engineLabel: "Engine",
+        summaryTitle: "AI Executive Summary", planTitle: "Study Plan",
+        wrongTitle: "Mistake Analysis", correctTitle: "Correct Answers",
+        yourAns: "Yours", correctAns: "Correct", explanation: "Explanation",
+        noMistakes: "Awesome! Zero objective mistakes.",
+        backExams: "Back to Exams", historyTitle: "My Completed Tests", viewReport: "View Report",
+        adminTitle: "Admin Dashboard", adminSub: "Track total users, inspect student test scores, and edit SAT & IELTS exams.",
+        statUsers: "Total Users", statSubs: "Completed Tests", statSat: "Avg SAT", statIelts: "Avg IELTS",
+        tabSubs: "Test Results", tabUsers: "Users", tabExams: "Edit Exams",
+        newExam: "+ New Exam", editBtn: "Edit", delBtn: "Delete", saveBtn: "Save Changes", cancelBtn: "Cancel",
+        searchPh: "Search student, email, or exam...", wordCount: "Words"
+      }
+    };
+
+    const state = {
+      lang: localStorage.getItem("skibidi_lang") || "vi",
+      theme: localStorage.getItem("skibidi_theme") || "light",
+      token: localStorage.getItem("skibidi_token") || "",
+      user: null,
+      authMode: "login",
+      view: "catalog",
+      filterType: "ALL",
+      exams: [],
+      submissions: [],
+      adminOverview: null,
+      adminUsers: [],
+      adminSubs: [],
+      adminTab: "submissions",
+      adminSearch: "",
+      activeExam: null,
+      activeAnswers: {},
+      flaggedIds: {},
+      sendEmailOpt: true,
+      examStartTs: 0,
+      remainingSec: 0,
+      timerHandle: null,
+      activeResult: null
+    };
+
+    const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || k;
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const fmtTime = (sec) => `${String(Math.floor(Math.max(0, sec)/60)).padStart(2,"0")}:${String(Math.floor(Math.max(0, sec)%60)).padStart(2,"0")}`;
+
+    function toast(msg, type = "info") {
+      const cls = type === "error" ? "bg-rose-600 text-white" : type === "success" ? "bg-emerald-600 text-white" : "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900";
+      const el = document.createElement("div");
+      el.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in ${cls}`;
+      el.textContent = msg;
+      document.getElementById("toastBox").appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle("dark", state.theme === "dark");
+      document.getElementById("themeIcon").textContent = state.theme === "dark" ? "☀️" : "🌙";
+      localStorage.setItem("skibidi_theme", state.theme);
+    }
+
+    function stopTimer() {
+      if (state.timerHandle) { clearInterval(state.timerHandle); state.timerHandle = null; }
+    }
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+      if (state.token) headers["Authorization"] = "Bearer " + state.token;
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "API Error");
+      return data;
+    }
+
+    async function loadExams() { const d = await api("/api/exams"); state.exams = d.exams || []; }
+    async function loadHistory() { const d = await api("/api/submissions/mine"); state.submissions = d.submissions || []; }
+    async function loadAdmin() {
+      const [ov, us, su, ex] = await Promise.all([
+        api("/api/admin/overview"),
+        api("/api/admin/users"),
+        api("/api/admin/submissions"),
+        api("/api/exams")
+      ]);
+      state.adminOverview = ov;
+      state.adminUsers = us.users || [];
+      state.adminSubs = su.submissions || [];
+      state.exams = ex.exams || [];
+    }
+
+    function openModal(html) {
+      document.getElementById("modalCard").innerHTML = html;
+      document.getElementById("modalOverlay").classList.remove("hidden");
+    }
+    function closeModal() { document.getElementById("modalOverlay").classList.add("hidden"); }
+
+    function renderHeader() {
+      document.getElementById("langToggleBtn").textContent = state.lang === "vi" ? "VI ⇄ EN" : "EN ⇄ VI";
+      const mainNav = document.getElementById("mainNav");
+      const mobileNav = document.getElementById("mobileNav");
+      const userArea = document.getElementById("userArea");
+
+      if (!state.user) {
+        mainNav.innerHTML = ""; mobileNav.classList.add("hidden"); userArea.innerHTML = "";
+        return;
+      }
+
+      const tabs = [{ id: "catalog", label: t("navExams") }, { id: "history", label: t("navHistory") }];
+      if (state.user.role === "admin") tabs.push({ id: "admin", label: t("navAdmin") });
+
+      const navHtml = tabs.map(tb => `
+        <button type="button" data-nav="${tb.id}" class="px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition ${
+          state.view === tb.id ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+        }">${tb.label}</button>`).join("");
+
+      mainNav.innerHTML = navHtml;
+      mobileNav.innerHTML = navHtml;
+      mobileNav.classList.remove("hidden");
+
+      const badge = state.user.role === "admin" ? `<span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-600 text-white">Admin</span>` : "";
+      userArea.innerHTML = `
+        <div class="hidden sm:block text-right leading-tight pl-2 border-l border-slate-200 dark:border-slate-700">
+          <div class="text-xs font-semibold flex items-center gap-1">${esc(state.user.full_name)} ${badge}</div>
+          <div class="text-[11px] text-slate-500">${esc(state.user.email)}</div>
+        </div>
+        <button id="logoutBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">${t("logout")}</button>
+      `;
+
+      document.querySelectorAll("[data-nav]").forEach(btn => btn.addEventListener("click", async () => {
+        stopTimer();
+        state.view = btn.dataset.nav;
+        try {
+          if (state.view === "history") await loadHistory();
+          if (state.view === "admin") await loadAdmin();
+          if (state.view === "catalog") await loadExams();
+        } catch (e) { toast(e.message, "error"); }
+        render();
+      }));
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        stopTimer();
+        try { await api("/api/auth/logout", { method: "POST" }); } catch (e) {}
+        state.token = ""; state.user = null; localStorage.removeItem("skibidi_token");
+        render();
+      });
+    }
+
+    function openExamEditorModal(exam) {
+      const isNew = !exam;
+      const draft = exam ? JSON.parse(JSON.stringify(exam)) : {
+        title: "", exam_type: "SAT", section: "Reading & Math", difficulty: "Medium",
+        duration_minutes: 20, is_published: true, description: "",
+        questions: [{ id: "q_" + Date.now(), type: "mcq", skill: "Reading & Writing", passage: "", prompt: "", options: ["A. ", "B. ", "C. ", "D. "], correct_answer: "A", explanation: "" }]
+      };
+
+      function draw() {
+        openModal(`
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">${isNew ? t("newExam") : t("editBtn")}</h2>
+              <button id="closeX" type="button" class="text-slate-400 text-xl">&times;</button>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold mb-1">Title</label>
+                <input id="edTitle" value="${esc(draft.title)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Type</label>
+                <select id="edType" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm">
+                  <option value="SAT" ${draft.exam_type==="SAT"?"selected":""}>SAT</option>
+                  <option value="IELTS" ${draft.exam_type==="IELTS"?"selected":""}>IELTS</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Duration (mins)</label>
+                <input id="edDur" type="number" min="5" max="180" value="${draft.duration_minutes}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold mb-1">Description</label>
+                <input id="edDesc" value="${esc(draft.description)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+              </div>
+            </div>
+            <div class="border-t border-slate-200 dark:border-slate-800 pt-3">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-sm font-bold">Questions (${draft.questions.length})</span>
+                <div class="flex gap-1.5">
+                  <button id="addMcq" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">+ MCQ</button>
+                  <button id="addEssay" type="button" class="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-semibold">+ Essay</button>
+                </div>
+              </div>
+              <div class="space-y-3 max-h-60 overflow-y-auto pr-1">
+                ${draft.questions.map((q, idx) => `
+                  <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                    <div class="flex justify-between"><b>Q${idx+1} (${q.type.toUpperCase()})</b><button type="button" data-rm="${idx}" class="text-rose-500">Remove</button></div>
+                    <input data-qf="prompt" data-qi="${idx}" value="${esc(q.prompt)}" placeholder="Question prompt..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                    ${q.type === "mcq" ? `
+                      <div class="grid grid-cols-2 gap-1.5">
+                        ${[0,1,2,3].map(oi => `<input data-qo="${oi}" data-qi="${idx}" value="${esc((q.options||[])[oi]||"")}" placeholder="Option ${String.fromCharCode(65+oi)}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />`).join("")}
+                      </div>
+                      <div class="grid grid-cols-3 gap-1.5">
+                        <input data-qf="correct_answer" data-qi="${idx}" value="${esc(q.correct_answer)}" placeholder="Answer (A-D)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                        <input data-qf="explanation" data-qi="${idx}" value="${esc(q.explanation)}" placeholder="Explanation..." class="col-span-2 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                      </div>` : ""}
+                  </div>`).join("")}
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button id="cancelEd" type="button" class="px-4 py-2 rounded-xl border text-xs font-semibold">${t("cancelBtn")}</button>
+              <button id="saveEd" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">${t("saveBtn")}</button>
+            </div>
+          </div>`);
+
+        const sync = () => {
+          draft.title = document.getElementById("edTitle").value.trim();
+          draft.exam_type = document.getElementById("edType").value;
+          draft.duration_minutes = Math.max(5, Number(document.getElementById("edDur").value) || 20);
+          draft.description = document.getElementById("edDesc").value.trim();
+        };
+        document.querySelectorAll("[data-qf]").forEach(i => i.addEventListener("input", () => draft.questions[Number(i.dataset.qi)][i.dataset.qf] = i.value));
+        document.querySelectorAll("[data-qo]").forEach(i => i.addEventListener("input", () => {
+          const qi = Number(i.dataset.qi), oi = Number(i.dataset.qo);
+          if (!draft.questions[qi].options) draft.questions[qi].options = [];
+          draft.questions[qi].options[oi] = i.value;
+        }));
+        document.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => { sync(); draft.questions.splice(Number(b.dataset.rm), 1); draw(); }));
+        document.getElementById("addMcq").addEventListener("click", () => { sync(); draft.questions.push({ id: "q_" + Date.now(), type: "mcq", skill: "General", passage: "", prompt: "", options: ["A. ","B. ","C. ","D. "], correct_answer: "A", explanation: "" }); draw(); });
+        document.getElementById("addEssay").addEventListener("click", () => { sync(); draft.questions.push({ id: "q_" + Date.now(), type: "essay", skill: "Writing Task 2", passage: "", prompt: "", options: [], correct_answer: "", explanation: "" }); draw(); });
+        document.getElementById("closeX").addEventListener("click", closeModal);
+        document.getElementById("cancelEd").addEventListener("click", closeModal);
+        document.getElementById("saveEd").addEventListener("click", async () => {
+          sync();
+          if (!draft.title || !draft.questions.length) { toast("Nhập tên đề và ít nhất 1 câu hỏi.", "error"); return; }
+          try {
+            if (isNew) await api("/api/admin/exams", { method: "POST", body: JSON.stringify(draft) });
+            else await api(`/api/admin/exams/${draft.id}`, { method: "PUT", body: JSON.stringify(draft) });
+            await loadAdmin();
+            closeModal();
+            toast("Đã lưu đề thi!", "success");
+            render();
+          } catch (e) { toast(e.message, "error"); }
+        });
+      }
+      draw();
+    }
+
+    function render() {
+      applyTheme();
+      renderHeader();
+      const root = document.getElementById("appRoot");
+
+      if (!state.user) {
+        const isReg = state.authMode === "register";
+        root.innerHTML = `
+          <div class="max-w-md mx-auto mt-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm fade-in">
+            <div class="text-center mb-6">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold flex items-center justify-center mx-auto mb-3 text-sm">SKB</div>
+              <h1 class="text-2xl font-bold">${isReg ? t("registerTitle") : t("loginTitle")}</h1>
+              <p class="text-xs text-slate-500 mt-1">${t("noGoogle")}</p>
+            </div>
+            <form id="authForm" class="space-y-4">
+              ${isReg ? `<div><label class="block text-xs font-semibold mb-1">${t("nameLabel")}</label><input id="aName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" /></div>` : ""}
+              <div><label class="block text-xs font-semibold mb-1">${t("emailLabel")}</label><input id="aEmail" type="email" required placeholder="admin@skibidisat.vn" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">${t("passLabel")}</label><input id="aPass" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" /></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">${isReg ? t("registerBtn") : t("loginBtn")}</button>
+            </form>
+            <button id="toggleAuth" class="w-full mt-4 text-xs text-indigo-600 dark:text-indigo-400 hover:underline">${isReg ? t("toLogin") : t("toReg")}</button>
+          </div>`;
+        document.getElementById("toggleAuth").addEventListener("click", () => { state.authMode = isReg ? "login" : "register"; render(); });
+        document.getElementById("authForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            const path = isReg ? "/api/auth/register" : "/api/auth/login";
+            const payload = isReg
+              ? { full_name: document.getElementById("aName").value, email: document.getElementById("aEmail").value, password: document.getElementById("aPass").value }
+              : { email: document.getElementById("aEmail").value, password: document.getElementById("aPass").value };
+            const res = await api(path, { method: "POST", body: JSON.stringify(payload) });
+            state.token = res.token; state.user = res.user;
+            localStorage.setItem("skibidi_token", res.token);
+            if (state.user.role === "admin") { state.view = "admin"; await loadAdmin(); }
+            else { state.view = "catalog"; await loadExams(); }
+            render();
+          } catch (err) { toast(err.message, "error"); }
+        });
+        return;
+      }
+
+      if (state.view === "grading") {
+        root.innerHTML = `<div class="max-w-md mx-auto mt-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8"><div class="w-12 h-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin mx-auto mb-4"></div><h2 class="font-bold text-lg">${t("gradingTitle")}</h2><p class="text-xs text-slate-500 mt-1">${t("gradingSub")}</p></div>`;
+        return;
+      }
+
+      if (state.view === "exam" && state.activeExam) {
+        const ex = state.activeExam;
+        root.innerHTML = `
+          <div class="space-y-5 fade-in">
+            <div class="sticky top-16 z-20 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+              <div><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-100 text-indigo-700 mr-2">${ex.exam_type}</span><span class="font-bold">${esc(ex.title)}</span></div>
+              <div class="flex items-center gap-2">
+                <span id="timerVal" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-sm font-bold text-indigo-600">${fmtTime(state.remainingSec)}</span>
+                <button id="exitBtn" class="px-3 py-1.5 rounded-xl border text-xs font-medium">${t("exitExam")}</button>
+              </div>
+            </div>
+            ${ex.questions.map((q, i) => `
+              <div class="bg-white dark:bg-slate-900 border ${state.flaggedIds[q.id]?"border-amber-400":"border-slate-200 dark:border-slate-800"} rounded-2xl p-5 space-y-3">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-indigo-600">Q${i+1} · ${esc(q.skill)}</span>
+                  <button type="button" data-flag="${q.id}" class="text-xs px-2 py-1 rounded-lg border">${state.flaggedIds[q.id] ? "🚩 " + t("flaggedBtn") : "🚩 " + t("flagBtn")}</button>
+                </div>
+                ${q.passage ? `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 text-sm leading-relaxed">${esc(q.passage)}</div>` : ""}
+                <p class="font-semibold text-sm sm:text-base">${esc(q.prompt)}</p>
+                ${q.type === "essay"
+                  ? `<textarea data-essay="${q.id}" rows="7" class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm">${esc(state.activeAnswers[q.id]||"")}</textarea>
+                     <div class="text-xs text-right text-slate-500">${t("wordCount")}: <span id="wc_${q.id}">${((state.activeAnswers[q.id]||"").trim().match(/\b[a-zA-Z0-9'-]+\b/g)||[]).length}</span></div>`
+                  : `<div class="grid sm:grid-cols-2 gap-2.5">${(q.options||[]).map(o => {
+                      const l = o.trim().slice(0,1).toUpperCase();
+                      const sel = state.activeAnswers[q.id] === l;
+                      return `<button type="button" data-mcq="${q.id}" data-val="${l}" class="text-left px-4 py-3 rounded-xl border text-sm ${sel?"border-indigo-600 bg-indigo-50 dark:bg-indigo-950 font-semibold":"border-slate-200 dark:border-slate-700"}">${esc(o)}</button>`;
+                    }).join("")}</div>`}
+              </div>`).join("")}
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-wrap justify-between items-center gap-3">
+              <label class="text-sm flex items-center gap-2 cursor-pointer"><input id="mailCheck" type="checkbox" ${state.sendEmailOpt?"checked":""} class="accent-indigo-600"/> 📧 ${t("sendEmailOpt")}</label>
+              <button id="submitBtn" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">${t("submitExam")}</button>
+            </div>
+          </div>`;
+        document.getElementById("exitBtn").addEventListener("click", () => { stopTimer(); state.view = "catalog"; render(); });
+        document.querySelectorAll("[data-flag]").forEach(b => b.addEventListener("click", () => { state.flaggedIds[b.dataset.flag] = !state.flaggedIds[b.dataset.flag]; render(); }));
+        document.querySelectorAll("[data-mcq]").forEach(b => b.addEventListener("click", () => { state.activeAnswers[b.dataset.mcq] = b.dataset.val; render(); }));
+        document.querySelectorAll("[data-essay]").forEach(a => a.addEventListener("input", () => {
+          state.activeAnswers[a.dataset.essay] = a.value;
+          const el = document.getElementById(`wc_${a.dataset.essay}`);
+          if (el) el.textContent = (a.value.trim().match(/\b[a-zA-Z0-9'-]+\b/g)||[]).length;
+        }));
+        document.getElementById("mailCheck").addEventListener("change", e => state.sendEmailOpt = e.target.checked);
+        document.getElementById("submitBtn").addEventListener("click", async () => {
+          stopTimer();
+          state.view = "grading";
+          render();
+          try {
+            const res = await api(`/api/exams/${ex.id}/submit`, {
+              method: "POST",
+              body: JSON.stringify({
+                answers: state.activeAnswers,
+                duration_seconds: Math.max(1, Math.round((Date.now() - state.examStartTs)/1000)),
+                send_email: state.sendEmailOpt,
+                language: state.lang
+              })
+            });
+            state.activeResult = res;
+            state.view = "result";
+            render();
+          } catch (err) { state.view = "exam"; toast(err.message, "error"); render(); }
+        });
+        return;
+      }
+
+      if (state.view === "result" && state.activeResult) {
+        const r = state.activeResult;
+        const rep = r.report || {};
+        const wrong = rep.wrong_items || [];
+        const right = rep.correct_items || [];
+        const mcqTotal = wrong.length + right.length;
+        const acc = mcqTotal ? Math.round((right.length / mcqTotal) * 100) : 100;
+        root.innerHTML = `
+          <div class="space-y-6 fade-in">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+              <div><span class="px-2 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-700">${r.exam_type}</span><h1 class="text-2xl font-bold mt-1">${esc(r.exam_title)}</h1></div>
+              <button id="backBtn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">${t("backExams")}</button>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-indigo-600 text-white rounded-2xl p-5"><div class="text-xs opacity-80">${t("scoreLabel")}</div><div class="text-2xl font-extrabold mt-1">${esc(r.score_display)}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("accuracyLabel")}</div><div class="text-2xl font-bold text-emerald-600 mt-1">${acc}% (${right.length}/${mcqTotal})</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("timeLabel")}</div><div class="text-2xl font-bold mt-1">${fmtTime(r.duration_seconds || 0)}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("engineLabel")}</div><div class="text-sm font-bold text-indigo-600 mt-2">${esc(r.grading_engine)}</div></div>
+            </div>
+            <div class="grid lg:grid-cols-3 gap-5">
+              <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+                <h2 class="font-bold mb-2">✨ ${t("summaryTitle")}</h2>
+                <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">${esc(rep.summary)}</p>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+                <h2 class="font-bold mb-2">🎯 ${t("planTitle")}</h2>
+                <ol class="text-sm list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-300">${(rep.study_plan||[]).map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+              </div>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-5">
+              <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 rounded-2xl p-5">
+                <h2 class="font-bold text-rose-600 mb-3">❌ ${t("wrongTitle")} (${wrong.length})</h2>
+                ${wrong.length ? wrong.map(w => `<div class="p-3 mb-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-xs"><b>Q${w.question_number} · ${esc(w.skill)}</b> (${t("yourAns")}: ${esc(w.user_answer)} | ${t("correctAns")}: ${esc(w.correct_answer)})<div class="mt-1">${esc(w.explanation)}</div></div>`).join("") : `<p class="text-sm text-emerald-600">${t("noMistakes")}</p>`}
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900 rounded-2xl p-5">
+                <h2 class="font-bold text-emerald-600 mb-3">✅ ${t("correctTitle")} (${right.length})</h2>
+                ${right.map(c => `<div class="p-3 mb-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-xs"><b>Q${c.question_number} · ${esc(c.skill)}</b> (✓ ${esc(c.correct_answer)})<div class="mt-1">${esc(c.explanation)}</div></div>`).join("")}
+              </div>
+            </div>
+          </div>`;
+        document.getElementById("backBtn").addEventListener("click", () => { state.view = "catalog"; render(); });
+        return;
+      }
+
+      if (state.view === "admin" && state.user.role === "admin") {
+        const ov = state.adminOverview || {};
+        const q = state.adminSearch.trim().toLowerCase();
+        const subs = state.adminSubs.filter(s => !q || s.student_name.toLowerCase().includes(q) || s.student_email.toLowerCase().includes(q) || s.exam_title.toLowerCase().includes(q));
+        root.innerHTML = `
+          <div class="space-y-6 fade-in">
+            <div class="flex flex-wrap justify-between items-end gap-3">
+              <div><h1 class="text-2xl font-bold">🛡️ ${t("adminTitle")}</h1><p class="text-sm text-slate-500">${t("adminSub")}</p></div>
+              <button id="newExamBtn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">${t("newExam")}</button>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("statUsers")}</div><div class="text-3xl font-extrabold text-indigo-600 mt-1">${ov.total_users ?? 0}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("statSubs")}</div><div class="text-3xl font-extrabold text-emerald-600 mt-1">${ov.total_submissions ?? 0}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("statSat")}</div><div class="text-3xl font-extrabold mt-1">${ov.avg_sat_score ?? "—"}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("statIelts")}</div><div class="text-3xl font-extrabold mt-1">${ov.avg_ielts_band ?? "—"}</div></div>
+            </div>
+            <div class="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+              <button data-atab="submissions" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="submissions"?"bg-indigo-600 text-white":"border"}">📊 ${t("tabSubs")} (${state.adminSubs.length})</button>
+              <button data-atab="users" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="users"?"bg-indigo-600 text-white":"border"}">👥 ${t("tabUsers")} (${state.adminUsers.length})</button>
+              <button data-atab="exams" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="exams"?"bg-indigo-600 text-white":"border"}">📝 ${t("tabExams")} (${state.exams.length})</button>
+            </div>
+            ${state.adminTab === "submissions" ? `
+              <input id="adminSearch" value="${esc(state.adminSearch)}" placeholder="${t("searchPh")}" class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" />
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto">
+                <table class="w-full text-sm text-left"><thead class="bg-slate-50 dark:bg-slate-800 text-xs"><tr><th class="p-3">Student</th><th class="p-3">Exam</th><th class="p-3">Score</th><th class="p-3">Date</th><th class="p-3 text-right">Action</th></tr></thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${subs.map(s => `<tr><td class="p-3"><b>${esc(s.student_name)}</b><div class="text-xs text-slate-500">${esc(s.student_email)}</div></td><td class="p-3">${esc(s.exam_title)}</td><td class="p-3 font-bold text-indigo-600">${esc(s.score_display)}</td><td class="p-3 text-xs text-slate-500">${esc(s.submitted_at.slice(0,16))}</td><td class="p-3 text-right"><button data-view-sub="${s.id}" class="px-3 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">${t("viewReport")}</button></td></tr>`).join("") || "<tr><td colspan='5' class='p-6 text-center text-slate-500'>No submissions yet.</td></tr>"}</tbody></table>
+              </div>` : ""}
+            ${state.adminTab === "users" ? `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto">
+                <table class="w-full text-sm text-left"><thead class="bg-slate-50 dark:bg-slate-800 text-xs"><tr><th class="p-3">User</th><th class="p-3">Role</th><th class="p-3">Joined</th><th class="p-3 text-right">Tests</th></tr></thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${state.adminUsers.map(u => `<tr><td class="p-3"><b>${esc(u.full_name)}</b><div class="text-xs text-slate-500">${esc(u.email)}</div></td><td class="p-3">${esc(u.role)}</td><td class="p-3 text-xs">${esc(u.created_at.slice(0,10))}</td><td class="p-3 text-right font-bold">${u.tests_completed}</td></tr>`).join("")}</tbody></table>
+              </div>` : ""}
+            ${state.adminTab === "exams" ? `
+              <div class="grid md:grid-cols-2 gap-4">${state.exams.map(ex => `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-3">
+                  <div><span class="px-2 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-700">${ex.exam_type}</span><h3 class="font-bold mt-2">${esc(ex.title)}</h3><p class="text-xs text-slate-500 mt-1">${ex.question_count} ${t("questionsUnit")} · ${ex.duration_minutes} ${t("minutesUnit")}</p></div>
+                  <div class="flex gap-2"><button data-ed-ex="${ex.id}" class="flex-1 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">✏️ ${t("editBtn")}</button><button data-del-ex="${ex.id}" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold">🗑 ${t("delBtn")}</button></div>
+                </div>`).join("")}</div>` : ""}
+          </div>`;
+        document.getElementById("newExamBtn").addEventListener("click", () => openExamEditorModal(null));
+        document.querySelectorAll("[data-atab]").forEach(b => b.addEventListener("click", () => { state.adminTab = b.dataset.atab; render(); }));
+        const sEl = document.getElementById("adminSearch");
+        if (sEl) sEl.addEventListener("input", e => { state.adminSearch = e.target.value; render(); const x = document.getElementById("adminSearch"); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } });
+        document.querySelectorAll("[data-view-sub]").forEach(b => b.addEventListener("click", () => {
+          const found = state.adminSubs.find(s => String(s.id) === b.dataset.viewSub);
+          if (found) { state.activeResult = found; state.view = "result"; render(); }
+        }));
+        document.querySelectorAll("[data-ed-ex]").forEach(b => b.addEventListener("click", () => {
+          const ex = state.exams.find(e => String(e.id) === b.dataset.edEx);
+          if (ex) openExamEditorModal(ex);
+        }));
+        document.querySelectorAll("[data-del-ex]").forEach(b => b.addEventListener("click", async () => {
+          await api(`/api/admin/exams/${b.dataset.delEx}`, { method: "DELETE" });
+          await loadAdmin(); toast("Đã xóa đề thi."); render();
+        }));
+        return;
+      }
+
+      if (state.view === "history") {
+        root.innerHTML = `<div class="space-y-4 fade-in"><h1 class="text-2xl font-bold">${t("historyTitle")}</h1>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto">
+            <table class="w-full text-sm text-left"><thead class="bg-slate-50 dark:bg-slate-800 text-xs"><tr><th class="p-3">Exam</th><th class="p-3">Score</th><th class="p-3">Date</th><th class="p-3 text-right">Action</th></tr></thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${state.submissions.map(s => `<tr><td class="p-3 font-medium">${esc(s.exam_title)}</td><td class="p-3 font-bold text-indigo-600">${esc(s.score_display)}</td><td class="p-3 text-xs text-slate-500">${esc(s.submitted_at.slice(0,16))}</td><td class="p-3 text-right"><button data-my-sub="${s.id}" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">${t("viewReport")}</button></td></tr>`).join("") || "<tr><td colspan='4' class='p-6 text-center text-slate-500'>No completed tests yet.</td></tr>"}</tbody></table>
+          </div></div>`;
+        document.querySelectorAll("[data-my-sub]").forEach(b => b.addEventListener("click", () => {
+          const found = state.submissions.find(s => String(s.id) === b.dataset.mySub);
+          if (found) { state.activeResult = found; state.view = "result"; render(); }
+        }));
+        return;
+      }
+
+      const list = state.exams.filter(ex => state.filterType === "ALL" || ex.exam_type === state.filterType);
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-wrap justify-between items-end gap-4">
+            <div><h1 class="text-2xl sm:text-3xl font-bold">${t("catalogTitle")}</h1><p class="text-sm text-slate-500 mt-1">${t("catalogSub")}</p></div>
+            <div class="flex gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+              ${["ALL","SAT","IELTS"].map(ft => `<button data-ft="${ft}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold ${state.filterType===ft?"bg-indigo-600 text-white":""}">${ft==="ALL"?t("filterAll"):ft}</button>`).join("")}
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 gap-5">
+            ${list.map(ex => `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm">
+                <div>
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${ex.exam_type==="SAT"?"bg-indigo-100 text-indigo-700":"bg-teal-100 text-teal-700"}">${ex.exam_type}</span>
+                    <span class="text-xs text-slate-500">⏱ ${ex.duration_minutes} ${t("minutesUnit")} · ${ex.question_count} ${t("questionsUnit")}</span>
+                  </div>
+                  <h2 class="text-lg font-bold">${esc(ex.title)}</h2>
+                  <p class="text-sm text-slate-500 mt-1.5">${esc(ex.description)}</p>
+                </div>
+                <button data-start="${ex.id}" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">${t("startExam")} →</button>
+              </div>`).join("")}
+          </div>
+        </div>`;
+      document.querySelectorAll("[data-ft]").forEach(b => b.addEventListener("click", () => { state.filterType = b.dataset.ft; render(); }));
+      document.querySelectorAll("[data-start]").forEach(b => b.addEventListener("click", async () => {
+        try {
+          const d = await api(`/api/exams/${b.dataset.start}`);
+          state.activeExam = d.exam; state.activeAnswers = {}; state.flaggedIds = {};
+          state.examStartTs = Date.now(); state.remainingSec = d.exam.duration_minutes * 60;
+          state.view = "exam";
+          stopTimer();
+          state.timerHandle = setInterval(() => {
+            state.remainingSec--;
+            const el = document.getElementById("timerVal");
+            if (el) el.textContent = fmtTime(state.remainingSec);
+          }, 1000);
+          render();
+        } catch (err) { toast(err.message, "error"); }
+      }));
+    }
+
+    document.getElementById("brandBtn").addEventListener("click", () => { if (state.user) { stopTimer(); state.view = "catalog"; render(); } });
+    document.getElementById("langToggleBtn").addEventListener("click", () => { state.lang = state.lang === "vi" ? "en" : "vi"; localStorage.setItem("skibidi_lang", state.lang); render(); });
+    document.getElementById("themeToggleBtn").addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); });
+    document.getElementById("modalOverlay").addEventListener("click", e => { if (e.target.id === "modalOverlay") closeModal(); });
+
+    (async () => {
+      applyTheme();
+      try {
+        const h = await api("/api/health");
+        document.getElementById("apiDot").className = h.claude_api_configured ? "w-2 h-2 rounded-full bg-emerald-500" : "w-2 h-2 rounded-full bg-amber-500";
+        document.getElementById("apiText").textContent = h.claude_api_configured ? "Claude Live" : "Fast Local AI";
+      } catch (e) {}
+      if (state.token) {
+        try {
+          const me = await api("/api/auth/me");
+          state.user = me.user;
+          await loadExams();
+        } catch (e) { state.token = ""; localStorage.removeItem("skibidi_token"); }
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
