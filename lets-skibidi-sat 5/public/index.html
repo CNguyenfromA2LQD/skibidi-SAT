@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>let's skibidi SAT — SAT &amp; IELTS AI Practice</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] } } }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="brandBtn" type="button" class="flex items-center gap-2.5 text-left focus:outline-none">
+          <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center shadow-sm text-xs shrink-0">SKB</span>
+          <div class="leading-tight truncate">
+            <div class="font-bold text-base tracking-tight">let's skibidi SAT</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">SAT &amp; IELTS AI Studio</div>
+          </div>
+        </button>
+        <nav id="mainNav" class="hidden md:flex items-center gap-1 ml-3"></nav>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="apiStatusPill" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hidden sm:inline-flex items-center gap-1.5">
+          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="apiText">Claude AI</span>
+        </span>
+        <button id="langToggleBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">VI ⇄ EN</button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle theme" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm">
+          <span id="themeIcon">🌙</span>
+        </button>
+        <div id="userArea" class="flex items-center gap-2"></div>
+      </div>
+    </div>
+    <div id="mobileNav" class="md:hidden hidden border-t border-slate-200 dark:border-slate-800 px-4 py-2 flex gap-2 overflow-x-auto bg-white dark:bg-slate-900"></div>
+  </header>
+
+  <main id="appRoot" class="max-w-6xl mx-auto px-4 py-6 sm:py-8"></main>
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+  <div id="modalOverlay" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modalCard" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 fade-in"></div>
+  </div>
+
+  <script>
+    const I18N = {
+      vi: {
+        navExams: "Kho đề thi", navHistory: "Lịch sử làm bài", navAdmin: "Quản trị Admin", logout: "Đăng xuất",
+        loginTitle: "Đăng nhập let's skibidi SAT", registerTitle: "Đăng ký bằng Email",
+        noGoogle: "Xác thực trực tiếp bằng Email & Mật khẩu (không sử dụng Google OAuth).",
+        nameLabel: "Họ và tên", emailLabel: "Email", passLabel: "Mật khẩu (tối thiểu 6 ký tự)",
+        loginBtn: "Đăng nhập", registerBtn: "Tạo tài khoản",
+        toReg: "Chưa có tài khoản? Đăng ký ngay", toLogin: "Đã có tài khoản? Đăng nhập",
+        catalogTitle: "Kho đề SAT & IELTS chấm bài AI",
+        catalogSub: "Trả điểm dưới 1 phút, phân tích rõ phần làm đúng, lỗi sai và tùy chọn gửi kết quả về email.",
+        filterAll: "Tất cả", startExam: "Bắt đầu làm bài", questionsUnit: "câu hỏi", minutesUnit: "phút",
+        submitExam: "Nộp bài & Chấm AI", exitExam: "Thoát", flagBtn: "Đánh dấu", flaggedBtn: "Đã đánh dấu",
+        sendEmailOpt: "Gửi kết quả & phân tích chi tiết về email của tôi (tùy chọn)",
+        gradingTitle: "Python & Claude AI đang chấm bài...", gradingSub: "Hoàn tất trong vài giây (dưới 1 phút).",
+        scoreLabel: "Điểm số", accuracyLabel: "Độ chính xác", timeLabel: "Thời gian", engineLabel: "Bộ chấm",
+        summaryTitle: "Nhận xét tổng quan từ AI", planTitle: "Lộ trình cải thiện",
+        wrongTitle: "Phân tích lỗi sai", correctTitle: "Phần đã làm đúng",
+        yourAns: "Bạn chọn", correctAns: "Đáp án đúng", explanation: "Giải thích",
+        noMistakes: "Xuất sắc! Không có lỗi sai nào ở phần trắc nghiệm.",
+        backExams: "Quay lại kho đề", historyTitle: "Lịch sử làm bài của tôi", viewReport: "Xem phân tích",
+        adminTitle: "Bảng điều khiển Admin", adminSub: "Xem số người dùng, điểm thi các học viên và chỉnh sửa ngân hàng đề.",
+        statUsers: "Tổng người dùng", statSubs: "Bài đã hoàn thành", statSat: "SAT trung bình", statIelts: "IELTS trung bình",
+        tabSubs: "Kết quả thi", tabUsers: "Người dùng", tabExams: "Chỉnh sửa đề",
+        newExam: "+ Tạo đề mới", editBtn: "Sửa đề", delBtn: "Xóa", saveBtn: "Lưu thay đổi", cancelBtn: "Hủy",
+        searchPh: "Tìm theo tên, email hoặc đề thi...", wordCount: "Số từ",
+        navVocab: "Kho từ vựng", reviewSecTitle: "📚 Ôn tập theo chủ đề",
+        reviewSecSub: "Không tính giờ. Xem đáp án, lý do từng phương án sai và hỏi AI ngay sau mỗi câu.",
+        testSecTitle: "⏱ Đề thi thử", reviewBadge: "Ôn tập", startReview: "Bắt đầu ôn tập",
+        progressDone: "Đã làm", progressRight: "Đúng", tipLabel: "Chiến thuật", keyVocab: "Từ vựng trong bài",
+        rightBanner: "Chính xác!", wrongBanner: "Chưa đúng — đáp án là",
+        whyWrongBtn: "Vì sao mình sai? Hỏi AI", explainMoreBtn: "Nhờ AI giải thích kỹ hơn",
+        reasoningPh: "(Không bắt buộc) Bạn đã nghĩ gì khi chọn đáp án này? AI sẽ chỉ ra đúng chỗ bạn bị bẫy.",
+        aiThinking: "AI đang phân tích...", similarBtn: "Luyện thêm 1 câu tương tự (AI)", similarLoading: "AI đang soạn câu hỏi mới...",
+        aiGenNote: "Câu do AI tạo để luyện thêm — nếu thấy điểm vô lý, hãy bỏ qua câu này.",
+        retryBtn: "Làm lại câu này", finishReview: "Lưu kết quả ôn tập",
+        diagLabel: "Chẩn đoán", trapLabel: "Loại bẫy", whyRightLabel: "Vì sao đáp án đúng", nextTimeLabel: "Lần sau hãy",
+        vocabTitle: "Kho từ vựng theo chủ đề",
+        vocabSub: "Từ vựng SAT & IELTS theo chủ đề — học bằng danh sách, flashcard, kiểm tra nhanh; AI giải thích sâu và chấm câu bạn tự đặt.",
+        allTopics: "Tất cả", searchVocabPh: "Tìm từ hoặc nghĩa tiếng Việt...",
+        modeList: "Danh sách", modeFlash: "Flashcard", modeQuiz: "Kiểm tra nhanh", onlyUnknown: "Chỉ từ chưa thuộc",
+        knownLbl: "Đã thuộc", markKnown: "Đánh dấu đã thuộc", deepDive: "AI giải thích sâu",
+        flipHint: "Chạm vào thẻ để lật", stillLearning: "Chưa nhớ", gotIt: "Đã nhớ", shuffle: "Xáo thẻ",
+        quizQ: "Từ nào khớp với nghĩa này?", quizDone: "Xong lượt kiểm tra!", quizAgain: "Làm lượt mới", quizNeed: "Cần ít nhất 4 từ để tạo bài kiểm tra.",
+        writeSentence: "Đặt câu với từ này", sentencePh: "Viết 1 câu tiếng Anh có dùng từ này...", checkSentence: "AI chấm câu",
+        noWords: "Không có từ nào khớp bộ lọc.", nuanceLbl: "Sắc thái nghĩa", familyLbl: "Họ từ", collocLbl: "Kết hợp từ",
+        examplesLbl: "Ví dụ", confuseLbl: "Dễ nhầm với", memoryLbl: "Mẹo nhớ", correctedLbl: "Sửa lỗi", upgradedLbl: "Nâng cấp",
+        relatedLbl: "Đồng nghĩa / kết hợp", closeBtn: "Đóng", modeLabel: "Chế độ", modeTest: "Thi thử (ẩn đáp án)", modeReview: "Ôn tập (hiện đáp án ngay)"
+      },
+      en: {
+        navExams: "Exam Bank", navHistory: "My History", navAdmin: "Admin Panel", logout: "Sign Out",
+        loginTitle: "Sign in to let's skibidi SAT", registerTitle: "Register with Email",
+        noGoogle: "Direct Email & Password authentication (no Google OAuth).",
+        nameLabel: "Full Name", emailLabel: "Email", passLabel: "Password (min 6 chars)",
+        loginBtn: "Sign In", registerBtn: "Create Account",
+        toReg: "No account? Register here", toLogin: "Have an account? Sign in",
+        catalogTitle: "SAT & IELTS AI Practice Bank",
+        catalogSub: "Graded in under 1 minute with correct-answer highlights, mistake breakdown, and optional email report.",
+        filterAll: "All", startExam: "Start Practice", questionsUnit: "questions", minutesUnit: "mins",
+        submitExam: "Submit & AI Grade", exitExam: "Exit", flagBtn: "Flag", flaggedBtn: "Flagged",
+        sendEmailOpt: "Email me the detailed score report (optional)",
+        gradingTitle: "Python & Claude AI are grading...", gradingSub: "Completed in seconds (under 1 minute).",
+        scoreLabel: "Score", accuracyLabel: "Accuracy", timeLabel: "Time Spent", engineLabel: "Engine",
+        summaryTitle: "AI Executive Summary", planTitle: "Study Plan",
+        wrongTitle: "Mistake Analysis", correctTitle: "Correct Answers",
+        yourAns: "Yours", correctAns: "Correct", explanation: "Explanation",
+        noMistakes: "Awesome! Zero objective mistakes.",
+        backExams: "Back to Exams", historyTitle: "My Completed Tests", viewReport: "View Report",
+        adminTitle: "Admin Dashboard", adminSub: "Track total users, inspect student test scores, and edit SAT & IELTS exams.",
+        statUsers: "Total Users", statSubs: "Completed Tests", statSat: "Avg SAT", statIelts: "Avg IELTS",
+        tabSubs: "Test Results", tabUsers: "Users", tabExams: "Edit Exams",
+        newExam: "+ New Exam", editBtn: "Edit", delBtn: "Delete", saveBtn: "Save Changes", cancelBtn: "Cancel",
+        searchPh: "Search student, email, or exam...", wordCount: "Words",
+        navVocab: "Vocabulary", reviewSecTitle: "📚 Topic review sets",
+        reviewSecSub: "Untimed. See the answer, why each option is wrong, and ask AI right after every question.",
+        testSecTitle: "⏱ Practice tests", reviewBadge: "Review", startReview: "Start review",
+        progressDone: "Answered", progressRight: "Correct", tipLabel: "Strategy", keyVocab: "Key vocabulary",
+        rightBanner: "Correct!", wrongBanner: "Not quite — the answer is",
+        whyWrongBtn: "Why was I wrong? Ask AI", explainMoreBtn: "Ask AI to explain more",
+        reasoningPh: "(Optional) What were you thinking when you picked this? AI will pinpoint the trap.",
+        aiThinking: "AI is thinking...", similarBtn: "One more similar question (AI)", similarLoading: "AI is writing a new question...",
+        aiGenNote: "AI-generated extra practice — if something seems off, skip it.",
+        retryBtn: "Retry this question", finishReview: "Save review results",
+        diagLabel: "Diagnosis", trapLabel: "Trap type", whyRightLabel: "Why the answer is right", nextTimeLabel: "Next time",
+        vocabTitle: "Vocabulary by topic",
+        vocabSub: "SAT & IELTS vocabulary by topic — list, flashcards, quick quiz; AI deep dives and feedback on your own sentences.",
+        allTopics: "All", searchVocabPh: "Search a word or meaning...",
+        modeList: "List", modeFlash: "Flashcards", modeQuiz: "Quick quiz", onlyUnknown: "Unlearned only",
+        knownLbl: "Learned", markKnown: "Mark as learned", deepDive: "AI deep dive",
+        flipHint: "Tap the card to flip", stillLearning: "Still learning", gotIt: "Got it", shuffle: "Shuffle",
+        quizQ: "Which word matches this meaning?", quizDone: "Round complete!", quizAgain: "New round", quizNeed: "At least 4 words are needed for a quiz.",
+        writeSentence: "Use it in a sentence", sentencePh: "Write one English sentence using this word...", checkSentence: "Check with AI",
+        noWords: "No words match these filters.", nuanceLbl: "Nuance", familyLbl: "Word family", collocLbl: "Collocations",
+        examplesLbl: "Examples", confuseLbl: "Often confused with", memoryLbl: "Memory tip", correctedLbl: "Corrected", upgradedLbl: "Upgraded",
+        relatedLbl: "Synonyms / collocations", closeBtn: "Close", modeLabel: "Mode", modeTest: "Test (answers hidden)", modeReview: "Review (answers shown)"
+      }
+    };
+
+    const state = {
+      lang: localStorage.getItem("skibidi_lang") || "vi",
+      theme: localStorage.getItem("skibidi_theme") || "light",
+      token: localStorage.getItem("skibidi_token") || "",
+      user: null,
+      authMode: "login",
+      view: "catalog",
+      filterType: "ALL",
+      exams: [],
+      submissions: [],
+      adminOverview: null,
+      adminUsers: [],
+      adminSubs: [],
+      adminTab: "submissions",
+      adminSearch: "",
+      activeExam: null,
+      activeAnswers: {},
+      flaggedIds: {},
+      sendEmailOpt: true,
+      examStartTs: 0,
+      remainingSec: 0,
+      timerHandle: null,
+      activeResult: null,
+      review: { answers: {}, ai: {}, reasoning: {}, similar: {} },
+      resultAI: {},
+      vocabTopics: null,
+      vocabExam: "SAT",
+      vocabTopic: "ALL",
+      vocabSearch: "",
+      vocabMode: "list",
+      vocabOnlyUnknown: false,
+      vocabKnown: {},
+      flash: null,
+      vquiz: null,
+      wordModal: null
+    };
+
+    const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || k;
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const fmtTime = (sec) => `${String(Math.floor(Math.max(0, sec)/60)).padStart(2,"0")}:${String(Math.floor(Math.max(0, sec)%60)).padStart(2,"0")}`;
+
+    function toast(msg, type = "info") {
+      const cls = type === "error" ? "bg-rose-600 text-white" : type === "success" ? "bg-emerald-600 text-white" : "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900";
+      const el = document.createElement("div");
+      el.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in ${cls}`;
+      el.textContent = msg;
+      document.getElementById("toastBox").appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle("dark", state.theme === "dark");
+      document.getElementById("themeIcon").textContent = state.theme === "dark" ? "☀️" : "🌙";
+      localStorage.setItem("skibidi_theme", state.theme);
+    }
+
+    function stopTimer() {
+      if (state.timerHandle) { clearInterval(state.timerHandle); state.timerHandle = null; }
+    }
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+      if (state.token) headers["Authorization"] = "Bearer " + state.token;
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "API Error");
+      return data;
+    }
+
+    async function loadExams() { const d = await api("/api/exams"); state.exams = d.exams || []; }
+    async function loadHistory() { const d = await api("/api/submissions/mine"); state.submissions = d.submissions || []; }
+    async function loadAdmin() {
+      const [ov, us, su, ex] = await Promise.all([
+        api("/api/admin/overview"),
+        api("/api/admin/users"),
+        api("/api/admin/submissions"),
+        api("/api/exams")
+      ]);
+      state.adminOverview = ov;
+      state.adminUsers = us.users || [];
+      state.adminSubs = su.submissions || [];
+      state.exams = ex.exams || [];
+    }
+
+    function openModal(html) {
+      document.getElementById("modalCard").innerHTML = html;
+      document.getElementById("modalOverlay").classList.remove("hidden");
+    }
+    function closeModal() { document.getElementById("modalOverlay").classList.add("hidden"); }
+
+    function renderHeader() {
+      document.getElementById("langToggleBtn").textContent = state.lang === "vi" ? "VI ⇄ EN" : "EN ⇄ VI";
+      const mainNav = document.getElementById("mainNav");
+      const mobileNav = document.getElementById("mobileNav");
+      const userArea = document.getElementById("userArea");
+
+      if (!state.user) {
+        mainNav.innerHTML = ""; mobileNav.classList.add("hidden"); userArea.innerHTML = "";
+        return;
+      }
+
+      const tabs = [{ id: "catalog", label: t("navExams") }, { id: "vocab", label: t("navVocab") }, { id: "history", label: t("navHistory") }];
+      if (state.user.role === "admin") tabs.push({ id: "admin", label: t("navAdmin") });
+
+      const navHtml = tabs.map(tb => `
+        <button type="button" data-nav="${tb.id}" class="px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition ${
+          state.view === tb.id ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+        }">${tb.label}</button>`).join("");
+
+      mainNav.innerHTML = navHtml;
+      mobileNav.innerHTML = navHtml;
+      mobileNav.classList.remove("hidden");
+
+      const badge = state.user.role === "admin" ? `<span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-600 text-white">Admin</span>` : "";
+      userArea.innerHTML = `
+        <div class="hidden sm:block text-right leading-tight pl-2 border-l border-slate-200 dark:border-slate-700">
+          <div class="text-xs font-semibold flex items-center gap-1">${esc(state.user.full_name)} ${badge}</div>
+          <div class="text-[11px] text-slate-500">${esc(state.user.email)}</div>
+        </div>
+        <button id="logoutBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50">${t("logout")}</button>
+      `;
+
+      document.querySelectorAll("[data-nav]").forEach(btn => btn.addEventListener("click", async () => {
+        stopTimer();
+        state.view = btn.dataset.nav;
+        try {
+          if (state.view === "history") await loadHistory();
+          if (state.view === "admin") await loadAdmin();
+          if (state.view === "catalog") await loadExams();
+          if (state.view === "vocab") await ensureVocab();
+        } catch (e) { toast(e.message, "error"); }
+        render();
+      }));
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        stopTimer();
+        try { await api("/api/auth/logout", { method: "POST" }); } catch (e) {}
+        state.token = ""; state.user = null; localStorage.removeItem("skibidi_token");
+        render();
+      });
+    }
+
+    function openExamEditorModal(exam) {
+      const isNew = !exam;
+      const draft = exam ? JSON.parse(JSON.stringify(exam)) : {
+        title: "", exam_type: "SAT", section: "Reading & Math", difficulty: "Medium",
+        duration_minutes: 20, is_published: true, description: "", mode: "test",
+        questions: [{ id: "q_" + Date.now(), type: "mcq", skill: "Reading & Writing", passage: "", prompt: "", options: ["A. ", "B. ", "C. ", "D. "], correct_answer: "A", explanation: "" }]
+      };
+
+      function draw() {
+        openModal(`
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">${isNew ? t("newExam") : t("editBtn")}</h2>
+              <button id="closeX" type="button" class="text-slate-400 text-xl">&times;</button>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold mb-1">Title</label>
+                <input id="edTitle" value="${esc(draft.title)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Type</label>
+                <select id="edType" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm">
+                  <option value="SAT" ${draft.exam_type==="SAT"?"selected":""}>SAT</option>
+                  <option value="IELTS" ${draft.exam_type==="IELTS"?"selected":""}>IELTS</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Duration (mins)</label>
+                <input id="edDur" type="number" min="5" max="180" value="${draft.duration_minutes}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold mb-1">${t("modeLabel")}</label>
+                <select id="edMode" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm">
+                  <option value="test" ${draft.mode!=="review"?"selected":""}>${t("modeTest")}</option>
+                  <option value="review" ${draft.mode==="review"?"selected":""}>${t("modeReview")}</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold mb-1">Description</label>
+                <input id="edDesc" value="${esc(draft.description)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+              </div>
+            </div>
+            <div class="border-t border-slate-200 dark:border-slate-800 pt-3">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-sm font-bold">Questions (${draft.questions.length})</span>
+                <div class="flex gap-1.5">
+                  <button id="addMcq" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">+ MCQ</button>
+                  <button id="addEssay" type="button" class="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-semibold">+ Essay</button>
+                </div>
+              </div>
+              <div class="space-y-3 max-h-60 overflow-y-auto pr-1">
+                ${draft.questions.map((q, idx) => `
+                  <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                    <div class="flex justify-between"><b>Q${idx+1} (${q.type.toUpperCase()})</b><button type="button" data-rm="${idx}" class="text-rose-500">Remove</button></div>
+                    <input data-qf="prompt" data-qi="${idx}" value="${esc(q.prompt)}" placeholder="Question prompt..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                    ${q.type === "mcq" ? `
+                      <div class="grid grid-cols-2 gap-1.5">
+                        ${[0,1,2,3].map(oi => `<input data-qo="${oi}" data-qi="${idx}" value="${esc((q.options||[])[oi]||"")}" placeholder="Option ${String.fromCharCode(65+oi)}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />`).join("")}
+                      </div>
+                      <div class="grid grid-cols-3 gap-1.5">
+                        <input data-qf="correct_answer" data-qi="${idx}" value="${esc(q.correct_answer)}" placeholder="Answer (A-D)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                        <input data-qf="explanation" data-qi="${idx}" value="${esc(q.explanation)}" placeholder="Explanation..." class="col-span-2 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                      </div>` : ""}
+                  </div>`).join("")}
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button id="cancelEd" type="button" class="px-4 py-2 rounded-xl border text-xs font-semibold">${t("cancelBtn")}</button>
+              <button id="saveEd" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">${t("saveBtn")}</button>
+            </div>
+          </div>`);
+
+        const sync = () => {
+          draft.title = document.getElementById("edTitle").value.trim();
+          draft.exam_type = document.getElementById("edType").value;
+          draft.duration_minutes = Math.max(5, Number(document.getElementById("edDur").value) || 20);
+          draft.description = document.getElementById("edDesc").value.trim();
+          draft.mode = document.getElementById("edMode").value;
+        };
+        document.querySelectorAll("[data-qf]").forEach(i => i.addEventListener("input", () => draft.questions[Number(i.dataset.qi)][i.dataset.qf] = i.value));
+        document.querySelectorAll("[data-qo]").forEach(i => i.addEventListener("input", () => {
+          const qi = Number(i.dataset.qi), oi = Number(i.dataset.qo);
+          if (!draft.questions[qi].options) draft.questions[qi].options = [];
+          draft.questions[qi].options[oi] = i.value;
+        }));
+        document.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => { sync(); draft.questions.splice(Number(b.dataset.rm), 1); draw(); }));
+        document.getElementById("addMcq").addEventListener("click", () => { sync(); draft.questions.push({ id: "q_" + Date.now(), type: "mcq", skill: "General", passage: "", prompt: "", options: ["A. ","B. ","C. ","D. "], correct_answer: "A", explanation: "" }); draw(); });
+        document.getElementById("addEssay").addEventListener("click", () => { sync(); draft.questions.push({ id: "q_" + Date.now(), type: "essay", skill: "Writing Task 2", passage: "", prompt: "", options: [], correct_answer: "", explanation: "" }); draw(); });
+        document.getElementById("closeX").addEventListener("click", closeModal);
+        document.getElementById("cancelEd").addEventListener("click", closeModal);
+        document.getElementById("saveEd").addEventListener("click", async () => {
+          sync();
+          if (!draft.title || !draft.questions.length) { toast("Nhập tên đề và ít nhất 1 câu hỏi.", "error"); return; }
+          try {
+            if (isNew) await api("/api/admin/exams", { method: "POST", body: JSON.stringify(draft) });
+            else await api(`/api/admin/exams/${draft.id}`, { method: "PUT", body: JSON.stringify(draft) });
+            await loadAdmin();
+            closeModal();
+            toast("Đã lưu đề thi!", "success");
+            render();
+          } catch (e) { toast(e.message, "error"); }
+        });
+      }
+      draw();
+    }
+
+    // =====================================================================
+    // HELPERS DÙNG CHUNG
+    // =====================================================================
+    const isReview = (ex) => ex && ex.mode === "review";
+    const spinnerHTML = (label) => `<div class="flex items-center gap-2 text-xs text-slate-500 py-2"><span class="w-4 h-4 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin"></span>${esc(label)}</div>`;
+
+    function speak(word) {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = "en-US"; u.rate = 0.9;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function passageHTML(q) {
+      let html = "";
+      if (q.passage) html += `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 text-sm leading-relaxed whitespace-pre-line">${esc(q.passage)}</div>`;
+      if (q.table && Array.isArray(q.table.columns)) {
+        html += `<div class="overflow-x-auto"><table class="text-sm border border-slate-200 dark:border-slate-700 rounded-xl">
+          ${q.table.title ? `<caption class="text-xs font-semibold text-slate-500 text-left pb-1.5">${esc(q.table.title)}</caption>` : ""}
+          <thead class="bg-slate-100 dark:bg-slate-800"><tr>${q.table.columns.map(c => `<th class="px-4 py-2 text-left font-semibold">${esc(c)}</th>`).join("")}</tr></thead>
+          <tbody>${(q.table.rows || []).map(r => `<tr class="border-t border-slate-200 dark:border-slate-700">${r.map(c => `<td class="px-4 py-2">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table></div>`;
+      }
+      return html;
+    }
+
+    function aiAnalysisHTML(a) {
+      return `<div class="p-3.5 rounded-xl bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-900 text-sm space-y-1.5">
+        <div class="font-bold text-violet-700 dark:text-violet-300">🤖 Claude</div>
+        ${a.diagnosis ? `<p><b>${t("diagLabel")}:</b> ${esc(a.diagnosis)}</p>` : ""}
+        ${a.trap_type ? `<p><b>${t("trapLabel")}:</b> <span class="px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-900 text-xs font-semibold">${esc(a.trap_type)}</span></p>` : ""}
+        ${a.why_correct ? `<p><b>${t("whyRightLabel")}:</b> ${esc(a.why_correct)}</p>` : ""}
+        ${a.next_time ? `<p><b>${t("nextTimeLabel")}:</b> ${esc(a.next_time)}</p>` : ""}
+      </div>`;
+    }
+
+    // =====================================================================
+    // CHẾ ĐỘ ÔN TẬP (mode = "review")
+    // =====================================================================
+    function optionButtonsHTML(q, picked, pickAttr) {
+      const done = !!picked;
+      return (q.options || []).map(o => {
+        const l = o.trim().slice(0, 1).toUpperCase();
+        let cls = "border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30";
+        let icon = "";
+        if (done) {
+          if (l === q.correct_answer) { cls = "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40"; icon = "✓"; }
+          else if (l === picked) { cls = "border-rose-500 bg-rose-50 dark:bg-rose-950/40"; icon = "✗"; }
+          else cls = "border-slate-200 dark:border-slate-800";
+        }
+        const note = done && q.option_notes && q.option_notes[l]
+          ? `<div class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">${esc(q.option_notes[l])}</div>` : "";
+        return `<button type="button" ${done ? "disabled" : ""} ${pickAttr}="${esc(q.id)}" data-val="${l}" class="w-full text-left px-4 py-3 rounded-xl border text-sm transition ${cls}">
+          <div class="flex gap-2"><span class="flex-1 ${done && l === q.correct_answer ? "font-semibold" : ""}">${esc(o)}</span><span class="font-bold">${icon}</span></div>${note}</button>`;
+      }).join("");
+    }
+
+    function reviewCardHTML(q, i) {
+      const R = state.review;
+      const picked = R.answers[q.id];
+      const done = !!picked;
+      const right = done && picked === q.correct_answer;
+      let after = "";
+      if (done) {
+        const ai = R.ai[q.id];
+        let aiBlock;
+        if (ai && ai.loading) aiBlock = spinnerHTML(t("aiThinking"));
+        else if (ai && ai.data) aiBlock = aiAnalysisHTML(ai.data);
+        else aiBlock = `
+          ${ai && ai.error ? `<p class="text-xs text-rose-600">${esc(ai.error)}</p>` : ""}
+          ${!right ? `<textarea data-rv-reason="${esc(q.id)}" rows="2" placeholder="${esc(t("reasoningPh"))}" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs">${esc(R.reasoning[q.id] || "")}</textarea>` : ""}
+          <button type="button" data-rv-ai="${esc(q.id)}" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold">🤖 ${right ? t("explainMoreBtn") : t("whyWrongBtn")}</button>`;
+
+        const sim = R.similar[q.id];
+        let simBlock;
+        if (sim && sim.loading) simBlock = spinnerHTML(t("similarLoading"));
+        else if (sim && sim.q) {
+          const sq = sim.q;
+          simBlock = `<div class="p-4 rounded-xl border border-dashed border-indigo-300 dark:border-indigo-800 space-y-2.5">
+            <div class="text-xs font-bold text-indigo-600">✨ ${esc(sq.skill)}</div>
+            <p class="text-[11px] text-slate-500">${t("aiGenNote")}</p>
+            ${passageHTML(sq)}
+            <p class="font-semibold text-sm">${esc(sq.prompt)}</p>
+            <div class="grid gap-2">${optionButtonsHTML(sq, sim.picked, "data-sim-pick")}</div>
+            ${sim.picked && sq.explanation ? `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 text-xs leading-relaxed"><b>${t("explanation")}:</b> ${esc(sq.explanation)}</div>` : ""}
+            <button type="button" data-rv-sim="${esc(q.id)}" class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">↻ ${t("similarBtn")}</button>
+          </div>`;
+        } else simBlock = `${sim && sim.error ? `<p class="text-xs text-rose-600">${esc(sim.error)}</p>` : ""}
+          <button type="button" data-rv-sim="${esc(q.id)}" class="px-3 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">✨ ${t("similarBtn")}</button>`;
+
+        after = `
+          <div class="px-3.5 py-2.5 rounded-xl text-sm font-bold ${right ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"}">
+            ${right ? "✅ " + t("rightBanner") : "❌ " + t("wrongBanner") + " " + esc(q.correct_answer)}
+          </div>
+          ${q.explanation ? `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 text-sm leading-relaxed"><b>${t("explanation")}:</b> ${esc(q.explanation)}</div>` : ""}
+          ${q.tip ? `<div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-sm leading-relaxed"><b>💡 ${t("tipLabel")}:</b> ${esc(q.tip)}</div>` : ""}
+          ${(q.vocab || []).length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-semibold text-slate-500 mr-1">📘 ${t("keyVocab")}:</span>${q.vocab.map(v => `<button type="button" data-vocab-word="${esc(v.word)}" data-vocab-meaning="${esc(v.meaning)}" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-medium hover:bg-indigo-100"><b>${esc(v.word)}</b> · ${esc(v.meaning)}</button>`).join("")}</div>` : ""}
+          <div class="space-y-2">${aiBlock}</div>
+          <div class="space-y-2">${simBlock}</div>
+          <div class="text-right"><button type="button" data-rv-retry="${esc(q.id)}" class="text-xs text-slate-500 hover:text-indigo-600">↺ ${t("retryBtn")}</button></div>`;
+      }
+      return `<div id="rq_${esc(q.id)}" class="bg-white dark:bg-slate-900 border ${done ? (right ? "border-emerald-300 dark:border-emerald-900" : "border-rose-300 dark:border-rose-900") : "border-slate-200 dark:border-slate-800"} rounded-2xl p-5 space-y-3">
+        <div class="text-xs font-bold text-indigo-600">Q${i + 1} · ${esc(q.skill)}</div>
+        ${passageHTML(q)}
+        <p class="font-semibold text-sm sm:text-base">${esc(q.prompt)}</p>
+        <div class="grid gap-2">${optionButtonsHTML(q, picked, "data-rv-pick")}</div>
+        ${after}
+      </div>`;
+    }
+
+    function reviewProgressText() {
+      const ex = state.activeExam, R = state.review;
+      const qs = ex.questions.filter(q => q.type !== "essay");
+      const answered = qs.filter(q => R.answers[q.id]).length;
+      const right = qs.filter(q => R.answers[q.id] && R.answers[q.id] === q.correct_answer).length;
+      return { answered, right, total: qs.length };
+    }
+
+    function updateReviewCard(qid) {
+      const ex = state.activeExam;
+      const idx = ex.questions.findIndex(q => q.id === qid);
+      const el = document.getElementById("rq_" + qid);
+      if (idx < 0 || !el) return;
+      el.outerHTML = reviewCardHTML(ex.questions[idx], idx);
+      const p = reviewProgressText();
+      const pe = document.getElementById("rvProgress");
+      if (pe) pe.textContent = `${t("progressDone")} ${p.answered}/${p.total} · ${t("progressRight")} ${p.right}`;
+      const bar = document.getElementById("rvBar");
+      if (bar) bar.style.width = `${p.total ? Math.round(p.answered / p.total * 100) : 0}%`;
+    }
+
+    function renderReview(root) {
+      const ex = state.activeExam;
+      const p = reviewProgressText();
+      root.innerHTML = `
+        <div class="space-y-5 fade-in">
+          <div class="sticky top-16 z-20 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+              <div><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 mr-2">${t("reviewBadge")}</span><span class="font-bold">${esc(ex.title)}</span></div>
+              <div class="flex items-center gap-2">
+                <span id="rvProgress" class="text-xs font-semibold text-slate-600 dark:text-slate-300">${t("progressDone")} ${p.answered}/${p.total} · ${t("progressRight")} ${p.right}</span>
+                <span id="timerVal" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-sm font-bold text-indigo-600">${fmtTime((Date.now() - state.examStartTs) / 1000)}</span>
+                <button id="exitBtn" class="px-3 py-1.5 rounded-xl border text-xs font-medium">${t("exitExam")}</button>
+              </div>
+            </div>
+            <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div id="rvBar" class="h-full bg-indigo-600 transition-all" style="width:${p.total ? Math.round(p.answered / p.total * 100) : 0}%"></div></div>
+          </div>
+          <div id="reviewWrap" class="space-y-5">${ex.questions.map((q, i) => reviewCardHTML(q, i)).join("")}</div>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex justify-end">
+            <button id="finishReviewBtn" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">${t("finishReview")}</button>
+          </div>
+        </div>`;
+
+      document.getElementById("exitBtn").addEventListener("click", () => { stopTimer(); state.view = "catalog"; render(); });
+      const wrap = document.getElementById("reviewWrap");
+      wrap.addEventListener("input", e => {
+        const ta = e.target.closest("[data-rv-reason]");
+        if (ta) state.review.reasoning[ta.dataset.rvReason] = ta.value;
+      });
+      wrap.addEventListener("click", async e => {
+        const R = state.review;
+        const pick = e.target.closest("[data-rv-pick]");
+        if (pick) { R.answers[pick.dataset.rvPick] = pick.dataset.val; updateReviewCard(pick.dataset.rvPick); return; }
+
+        const simPick = e.target.closest("[data-sim-pick]");
+        if (simPick) {
+          const owner = Object.keys(R.similar).find(k => R.similar[k].q && R.similar[k].q.id === simPick.dataset.simPick);
+          if (owner) { R.similar[owner].picked = simPick.dataset.val; updateReviewCard(owner); }
+          return;
+        }
+
+        const retry = e.target.closest("[data-rv-retry]");
+        if (retry) { const id = retry.dataset.rvRetry; delete R.answers[id]; delete R.ai[id]; delete R.similar[id]; updateReviewCard(id); return; }
+
+        const vw = e.target.closest("[data-vocab-word]");
+        if (vw) { openWordModal(vw.dataset.vocabWord, vw.dataset.vocabMeaning, "SAT"); return; }
+
+        const aiBtn = e.target.closest("[data-rv-ai]");
+        if (aiBtn) {
+          const id = aiBtn.dataset.rvAi;
+          R.ai[id] = { loading: true }; updateReviewCard(id);
+          try {
+            const d = await api("/api/ai/explain-mistake", { method: "POST", body: JSON.stringify({
+              exam_id: state.activeExam.id, question_id: id, user_answer: R.answers[id] || "",
+              reasoning: R.reasoning[id] || "", language: state.lang }) });
+            R.ai[id] = { data: d.analysis };
+          } catch (err) { R.ai[id] = { error: err.message }; }
+          updateReviewCard(id); return;
+        }
+
+        const simBtn = e.target.closest("[data-rv-sim]");
+        if (simBtn) {
+          const id = simBtn.dataset.rvSim;
+          R.similar[id] = { loading: true }; updateReviewCard(id);
+          try {
+            const d = await api("/api/ai/similar-question", { method: "POST", body: JSON.stringify({
+              exam_id: state.activeExam.id, question_id: id, language: state.lang }) });
+            d.question.id = d.question.id + "_" + Date.now();
+            R.similar[id] = { q: d.question, picked: null };
+          } catch (err) { R.similar[id] = { error: err.message }; }
+          updateReviewCard(id);
+        }
+      });
+
+      document.getElementById("finishReviewBtn").addEventListener("click", async () => {
+        stopTimer();
+        state.view = "grading"; render();
+        try {
+          const res = await api(`/api/exams/${ex.id}/submit`, { method: "POST", body: JSON.stringify({
+            answers: state.review.answers,
+            duration_seconds: Math.max(1, Math.round((Date.now() - state.examStartTs) / 1000)),
+            send_email: false, language: state.lang }) });
+          state.activeResult = res; state.resultAI = {}; state.view = "result"; render();
+        } catch (err) { state.view = "exam"; toast(err.message, "error"); render(); }
+      });
+    }
+
+    // =====================================================================
+    // KHO TỪ VỰNG
+    // =====================================================================
+    const knownKey = () => "skibidi_vocab_known_" + ((state.user && state.user.email) || "guest");
+    function loadKnown() { try { state.vocabKnown = JSON.parse(localStorage.getItem(knownKey()) || "{}"); } catch (e) { state.vocabKnown = {}; } }
+    function saveKnown() { try { localStorage.setItem(knownKey(), JSON.stringify(state.vocabKnown)); } catch (e) {} }
+
+    async function ensureVocab() {
+      if (!state.vocabTopics) {
+        const d = await api("/api/vocab");
+        state.vocabTopics = d.topics || [];
+      }
+      loadKnown();
+    }
+
+    const topicName = (tp) => state.lang === "vi" ? tp.name_vi : tp.name_en;
+    const allWords = (exam) => (state.vocabTopics || []).filter(tp => !exam || tp.exam === exam)
+      .flatMap(tp => tp.words.map(w => Object.assign({ topic: tp.id, exam: tp.exam }, w)));
+
+    function findWordEntry(word) {
+      const key = String(word || "").toLowerCase().replace(/\s*\(.*\)\s*/g, "").trim();
+      return allWords().find(w => w.word.toLowerCase() === key) || null;
+    }
+
+    function filteredWords() {
+      const q = state.vocabSearch.trim().toLowerCase();
+      return allWords(state.vocabExam).filter(w =>
+        (state.vocabTopic === "ALL" || w.topic === state.vocabTopic) &&
+        (!state.vocabOnlyUnknown || !state.vocabKnown[w.id]) &&
+        (!q || w.word.toLowerCase().includes(q) || w.meaning_vi.toLowerCase().includes(q) || w.definition_en.toLowerCase().includes(q)));
+    }
+
+    function resetVocabPractice() { state.flash = null; state.vquiz = null; }
+
+    function renderVocab(root) {
+      const topics = (state.vocabTopics || []).filter(tp => tp.exam === state.vocabExam);
+      const examWords = allWords(state.vocabExam);
+      const knownCount = examWords.filter(w => state.vocabKnown[w.id]).length;
+      root.innerHTML = `
+        <div class="space-y-5 fade-in">
+          <div class="flex flex-wrap justify-between items-end gap-4">
+            <div><h1 class="text-2xl sm:text-3xl font-bold">${t("vocabTitle")}</h1><p class="text-sm text-slate-500 mt-1 max-w-2xl">${t("vocabSub")}</p></div>
+            <div class="flex gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+              ${["SAT", "IELTS"].map(x => `<button data-vexam="${x}" class="px-4 py-1.5 rounded-lg text-xs font-semibold ${state.vocabExam === x ? (x === "SAT" ? "bg-indigo-600 text-white" : "bg-teal-600 text-white") : ""}">${x}</button>`).join("")}
+            </div>
+          </div>
+          <div class="text-xs text-slate-500">${t("knownLbl")}: <b class="text-emerald-600">${knownCount}</b> / ${examWords.length}
+            <div class="mt-1.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden max-w-sm"><div class="h-full bg-emerald-500" style="width:${examWords.length ? Math.round(knownCount / examWords.length * 100) : 0}%"></div></div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-vtopic="ALL" class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${state.vocabTopic === "ALL" ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent" : "border-slate-200 dark:border-slate-700"}">${t("allTopics")}</button>
+            ${topics.map(tp => {
+              const k = tp.words.filter(w => state.vocabKnown[w.id]).length;
+              return `<button data-vtopic="${tp.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold border ${state.vocabTopic === tp.id ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent" : "border-slate-200 dark:border-slate-700"}">${tp.icon} ${esc(topicName(tp))} <span class="opacity-60">${k}/${tp.words.length}</span></button>`;
+            }).join("")}
+          </div>
+          <div class="flex flex-wrap items-center gap-3 justify-between">
+            <input id="vSearch" value="${esc(state.vocabSearch)}" placeholder="${esc(t("searchVocabPh"))}" class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" />
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="text-xs flex items-center gap-1.5 cursor-pointer"><input id="vOnlyUnknown" type="checkbox" ${state.vocabOnlyUnknown ? "checked" : ""} class="accent-indigo-600" /> ${t("onlyUnknown")}</label>
+              <div class="flex gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+                ${[["list", "modeList"], ["flash", "modeFlash"], ["quiz", "modeQuiz"]].map(([m, k]) => `<button data-vmode="${m}" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${state.vocabMode === m ? "bg-indigo-600 text-white" : ""}">${t(k)}</button>`).join("")}
+              </div>
+            </div>
+          </div>
+          <div id="vocabContent"></div>
+        </div>`;
+
+      root.querySelectorAll("[data-vexam]").forEach(b => b.addEventListener("click", () => { state.vocabExam = b.dataset.vexam; state.vocabTopic = "ALL"; resetVocabPractice(); renderVocab(root); }));
+      root.querySelectorAll("[data-vtopic]").forEach(b => b.addEventListener("click", () => { state.vocabTopic = b.dataset.vtopic; resetVocabPractice(); renderVocab(root); }));
+      root.querySelectorAll("[data-vmode]").forEach(b => b.addEventListener("click", () => { state.vocabMode = b.dataset.vmode; resetVocabPractice(); renderVocab(root); }));
+      document.getElementById("vOnlyUnknown").addEventListener("change", e => { state.vocabOnlyUnknown = e.target.checked; resetVocabPractice(); renderVocab(root); });
+      document.getElementById("vSearch").addEventListener("input", e => { state.vocabSearch = e.target.value; resetVocabPractice(); renderVocabContent(); });
+
+      const content = document.getElementById("vocabContent");
+      content.addEventListener("click", e => {
+        const sp = e.target.closest("[data-speak]");
+        if (sp) { e.stopPropagation(); speak(sp.dataset.speak); return; }
+        const kt = e.target.closest("[data-known-toggle]");
+        if (kt) {
+          const id = kt.dataset.knownToggle;
+          if (state.vocabKnown[id]) delete state.vocabKnown[id]; else state.vocabKnown[id] = true;
+          saveKnown(); renderVocab(root); return;
+        }
+        const dd = e.target.closest("[data-deep]");
+        if (dd) { const w = allWords().find(x => x.id === dd.dataset.deep); if (w) openWordModal(w.word, w.meaning_vi, w.exam); return; }
+        const fl = e.target.closest("[data-flash]");
+        if (fl) { handleFlash(fl.dataset.flash, root); return; }
+        const qa = e.target.closest("[data-vq-pick]");
+        if (qa) { handleQuizPick(qa.dataset.vqPick); return; }
+        if (e.target.closest("[data-vq-new]")) { state.vquiz = null; renderVocabContent(); }
+      });
+      renderVocabContent();
+    }
+
+    function wordCardHTML(w) {
+      const known = !!state.vocabKnown[w.id];
+      return `<div class="bg-white dark:bg-slate-900 border ${known ? "border-emerald-300 dark:border-emerald-900" : "border-slate-200 dark:border-slate-800"} rounded-2xl p-4 flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-2">
+          <div><span class="text-lg font-bold">${esc(w.word)}</span> <span class="text-xs italic text-slate-500">${esc(w.pos)}</span>
+            <button type="button" data-speak="${esc(w.word)}" title="Pronounce" class="ml-1 text-sm align-middle">🔊</button></div>
+          ${known ? `<span class="shrink-0 px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 text-[11px] font-bold">✓ ${t("knownLbl")}</span>` : ""}
+        </div>
+        <div class="text-sm font-semibold text-indigo-700 dark:text-indigo-300">${esc(w.meaning_vi)}</div>
+        <div class="text-xs text-slate-500 italic">${esc(w.definition_en)}</div>
+        <div class="text-sm text-slate-700 dark:text-slate-300 border-l-2 border-indigo-300 pl-2.5">${esc(w.example)}</div>
+        ${(w.related || []).length ? `<div class="flex flex-wrap gap-1">${w.related.map(r => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px]">${esc(r)}</span>`).join("")}</div>` : ""}
+        <div class="flex gap-2 pt-1 mt-auto">
+          <button type="button" data-known-toggle="${esc(w.id)}" class="flex-1 py-1.5 rounded-lg border text-xs font-semibold ${known ? "border-emerald-400 text-emerald-700 dark:text-emerald-300" : "border-slate-300 dark:border-slate-700"}">${known ? "↺ " + t("knownLbl") : "✓ " + t("markKnown")}</button>
+          <button type="button" data-deep="${esc(w.id)}" class="flex-1 py-1.5 rounded-lg bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300 text-xs font-semibold">🤖 ${t("deepDive")}</button>
+        </div>
+      </div>`;
+    }
+
+    function renderVocabContent() {
+      const box = document.getElementById("vocabContent");
+      if (!box) return;
+      const words = filteredWords();
+      if (!words.length) { box.innerHTML = `<div class="p-8 text-center text-sm text-slate-500 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">${t("noWords")}</div>`; return; }
+
+      if (state.vocabMode === "list") {
+        box.innerHTML = `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${words.map(wordCardHTML).join("")}</div>`;
+        return;
+      }
+
+      if (state.vocabMode === "flash") {
+        if (!state.flash) state.flash = { order: words.map(w => w.id), idx: 0, flipped: false };
+        const F = state.flash;
+        if (F.idx >= F.order.length) F.idx = 0;
+        const w = allWords().find(x => x.id === F.order[F.idx]) || words[0];
+        box.innerHTML = `
+          <div class="max-w-xl mx-auto space-y-4">
+            <div class="text-center text-xs text-slate-500">${F.idx + 1} / ${F.order.length} · ${t("flipHint")}</div>
+            <button type="button" data-flash="flip" class="w-full min-h-[260px] rounded-3xl border-2 ${F.flipped ? "border-indigo-300 dark:border-indigo-800" : "border-slate-200 dark:border-slate-700"} bg-white dark:bg-slate-900 p-8 flex flex-col items-center justify-center gap-3 text-center shadow-sm">
+              ${!F.flipped
+                ? `<div class="text-3xl sm:text-4xl font-bold">${esc(w.word)}</div><div class="text-sm italic text-slate-500">${esc(w.pos)}</div><span data-speak="${esc(w.word)}" class="text-2xl">🔊</span>`
+                : `<div class="text-xl font-bold text-indigo-700 dark:text-indigo-300">${esc(w.meaning_vi)}</div><div class="text-sm italic text-slate-500">${esc(w.definition_en)}</div><div class="text-sm text-slate-700 dark:text-slate-300 mt-2">“${esc(w.example)}”</div>`}
+            </button>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" data-flash="again" class="py-2.5 rounded-xl border border-rose-300 text-rose-600 text-sm font-semibold">↺ ${t("stillLearning")}</button>
+              <button type="button" data-flash="known" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">✓ ${t("gotIt")}</button>
+            </div>
+            <div class="flex justify-between text-xs">
+              <button type="button" data-flash="prev" class="px-3 py-1.5 rounded-lg border">← Prev</button>
+              <button type="button" data-flash="shuffle" class="px-3 py-1.5 rounded-lg border">🔀 ${t("shuffle")}</button>
+              <button type="button" data-flash="next" class="px-3 py-1.5 rounded-lg border">Next →</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // Kiểm tra nhanh: chấm bằng code, không cần AI
+      if (!state.vquiz) {
+        const pool = allWords(state.vocabExam);
+        if (words.length < 4 && pool.length < 4) { box.innerHTML = `<p class="text-sm text-slate-500">${t("quizNeed")}</p>`; return; }
+        const pickN = (arr, n) => arr.slice().sort(() => Math.random() - 0.5).slice(0, n);
+        const items = pickN(words, Math.min(10, words.length)).map(w => {
+          const same = words.filter(x => x.id !== w.id);
+          const distract = pickN(same.length >= 3 ? same : pool.filter(x => x.id !== w.id), 3);
+          return { target: w, options: pickN([w, ...distract], 4) };
+        });
+        state.vquiz = { items, idx: 0, score: 0, picked: null };
+      }
+      const Q = state.vquiz;
+      if (Q.idx >= Q.items.length) {
+        box.innerHTML = `<div class="max-w-xl mx-auto text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-3">
+          <div class="text-4xl">🎯</div><h2 class="text-xl font-bold">${t("quizDone")}</h2>
+          <div class="text-3xl font-extrabold text-indigo-600">${Q.score} / ${Q.items.length}</div>
+          <button type="button" data-vq-new="1" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">${t("quizAgain")}</button></div>`;
+        return;
+      }
+      const it = Q.items[Q.idx];
+      box.innerHTML = `<div class="max-w-xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4">
+        <div class="flex justify-between text-xs text-slate-500"><span>${Q.idx + 1} / ${Q.items.length}</span><span>✓ ${Q.score}</span></div>
+        <div class="text-xs font-semibold text-slate-500">${t("quizQ")}</div>
+        <div class="text-lg font-bold text-indigo-700 dark:text-indigo-300">${esc(it.target.meaning_vi)}</div>
+        <div class="text-sm italic text-slate-500">${esc(it.target.definition_en)}</div>
+        <div class="grid sm:grid-cols-2 gap-2.5">${it.options.map(o => {
+          let cls = "border-slate-200 dark:border-slate-700 hover:border-indigo-400";
+          if (Q.picked) {
+            if (o.id === it.target.id) cls = "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40";
+            else if (o.id === Q.picked) cls = "border-rose-500 bg-rose-50 dark:bg-rose-950/40";
+          }
+          return `<button type="button" ${Q.picked ? "disabled" : ""} data-vq-pick="${esc(o.id)}" class="px-4 py-3 rounded-xl border text-sm font-semibold text-left ${cls}">${esc(o.word)}</button>`;
+        }).join("")}</div>
+        ${Q.picked ? `<div class="text-sm text-slate-600 dark:text-slate-300 border-l-2 border-indigo-300 pl-2.5">${esc(it.target.example)}</div>` : ""}
+      </div>`;
+    }
+
+    function handleFlash(action, root) {
+      const F = state.flash; if (!F) return;
+      const n = F.order.length;
+      if (action === "flip") F.flipped = !F.flipped;
+      if (action === "next" || action === "again") { F.idx = (F.idx + 1) % n; F.flipped = false; }
+      if (action === "prev") { F.idx = (F.idx - 1 + n) % n; F.flipped = false; }
+      if (action === "shuffle") { F.order.sort(() => Math.random() - 0.5); F.idx = 0; F.flipped = false; }
+      if (action === "known") {
+        state.vocabKnown[F.order[F.idx]] = true; saveKnown();
+        F.idx = (F.idx + 1) % n; F.flipped = false;
+        renderVocab(root); return;
+      }
+      renderVocabContent();
+    }
+
+    function handleQuizPick(id) {
+      const Q = state.vquiz; if (!Q || Q.picked) return;
+      Q.picked = id;
+      if (id === Q.items[Q.idx].target.id) Q.score++;
+      renderVocabContent();
+      setTimeout(() => { if (state.vquiz === Q) { Q.idx++; Q.picked = null; renderVocabContent(); } }, 1400);
+    }
+
+    // ---------- Modal chi tiết 1 từ: AI giải thích sâu + chấm câu tự đặt ----------
+    async function openWordModal(word, meaning, exam) {
+      const build = () => {
+        const entry = findWordEntry(word);
+        return { word: entry ? entry.word : word, meaning: entry ? entry.meaning_vi : meaning, entry, exam: entry ? entry.exam : (exam || "SAT"),
+          deep: null, sentence: "", check: null };
+      };
+      state.wordModal = build();
+      drawWordModal();
+      // Mở từ trong đề ôn tập khi chưa tải kho từ vựng -> tải rồi bổ sung định nghĩa/ví dụ
+      if (!state.vocabTopics) {
+        try {
+          await ensureVocab();
+          const M = state.wordModal;
+          if (M && M.word === word && !M.deep && !M.check) { state.wordModal = build(); state.wordModal.sentence = M.sentence; drawWordModal(); }
+        } catch (e) {}
+      }
+    }
+
+    function drawWordModal() {
+      const M = state.wordModal; if (!M) return;
+      const e = M.entry;
+      const d = M.deep && M.deep.data;
+      const c = M.check && M.check.data;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div><div class="text-2xl font-bold">${esc(M.word)} <button type="button" id="wmSpeak" class="text-lg">🔊</button></div>
+              <div class="text-sm font-semibold text-indigo-700 dark:text-indigo-300">${esc(M.meaning || "")}</div></div>
+            <button id="wmClose" type="button" class="text-slate-400 text-2xl leading-none">&times;</button>
+          </div>
+          ${e ? `<div class="text-xs italic text-slate-500">${esc(e.pos)} · ${esc(e.definition_en)}</div><div class="text-sm border-l-2 border-indigo-300 pl-2.5">${esc(e.example)}</div>` : ""}
+          <div class="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2">
+            ${M.deep && M.deep.loading ? spinnerHTML(t("aiThinking")) : ""}
+            ${M.deep && M.deep.error ? `<p class="text-xs text-rose-600">${esc(M.deep.error)}</p>` : ""}
+            ${!d && !(M.deep && M.deep.loading) ? `<button id="wmDeep" type="button" class="px-3.5 py-2 rounded-xl bg-violet-600 text-white text-xs font-semibold">🤖 ${t("deepDive")}</button>` : ""}
+            ${d ? `<div class="space-y-2 text-sm">
+              ${d.nuance ? `<p><b>${t("nuanceLbl")}:</b> ${esc(d.nuance)}</p>` : ""}
+              ${(d.word_family || []).length ? `<p><b>${t("familyLbl")}:</b> ${d.word_family.map(esc).join(", ")}</p>` : ""}
+              ${(d.collocations || []).length ? `<p><b>${t("collocLbl")}:</b> ${d.collocations.map(esc).join(" · ")}</p>` : ""}
+              ${(d.examples || []).length ? `<div><b>${t("examplesLbl")}:</b><ul class="list-disc list-inside text-slate-700 dark:text-slate-300">${d.examples.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+              ${(d.confusables || []).length ? `<div><b>${t("confuseLbl")}:</b><ul class="list-disc list-inside">${d.confusables.map(x => `<li><b>${esc(x.word)}</b> — ${esc(x.difference)}</li>`).join("")}</ul></div>` : ""}
+              ${d.memory_tip ? `<p class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30"><b>💡 ${t("memoryLbl")}:</b> ${esc(d.memory_tip)}</p>` : ""}
+            </div>` : ""}
+          </div>
+          <div class="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2">
+            <div class="text-sm font-bold">✍️ ${t("writeSentence")}</div>
+            <textarea id="wmSentence" rows="2" placeholder="${esc(t("sentencePh"))}" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm">${esc(M.sentence)}</textarea>
+            ${M.check && M.check.loading ? spinnerHTML(t("aiThinking")) : `<button id="wmCheck" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">${t("checkSentence")}</button>`}
+            ${M.check && M.check.error ? `<p class="text-xs text-rose-600">${esc(M.check.error)}</p>` : ""}
+            ${c ? `<div class="p-3 rounded-xl ${c.uses_word_correctly ? "bg-emerald-50 dark:bg-emerald-950/30" : "bg-rose-50 dark:bg-rose-950/30"} text-sm space-y-1.5">
+              <div class="font-bold">${c.uses_word_correctly ? "✅" : "⚠️"} ${esc(c.score)}/10</div>
+              <p>${esc(c.feedback)}</p>
+              ${c.corrected && c.corrected.trim() !== M.sentence.trim() ? `<p><b>${t("correctedLbl")}:</b> ${esc(c.corrected)}</p>` : ""}
+              ${c.upgraded ? `<p><b>${t("upgradedLbl")}:</b> ${esc(c.upgraded)}</p>` : ""}
+            </div>` : ""}
+          </div>
+        </div>`);
+      document.getElementById("wmClose").addEventListener("click", () => { state.wordModal = null; closeModal(); });
+      document.getElementById("wmSpeak").addEventListener("click", () => speak(M.word));
+      document.getElementById("wmSentence").addEventListener("input", ev => { M.sentence = ev.target.value; });
+      const deepBtn = document.getElementById("wmDeep");
+      if (deepBtn) deepBtn.addEventListener("click", async () => {
+        M.deep = { loading: true }; drawWordModal();
+        try {
+          const r = await api("/api/ai/vocab/explain", { method: "POST", body: JSON.stringify({ word: M.word, exam: M.exam, context: e ? e.example : "", language: state.lang }) });
+          M.deep = { data: r.explanation };
+        } catch (err) { M.deep = { error: err.message }; }
+        if (state.wordModal === M) drawWordModal();
+      });
+      const checkBtn = document.getElementById("wmCheck");
+      if (checkBtn) checkBtn.addEventListener("click", async () => {
+        if (M.sentence.trim().length < 3) { toast(t("sentencePh"), "error"); return; }
+        M.check = { loading: true }; drawWordModal();
+        try {
+          const r = await api("/api/ai/vocab/check-sentence", { method: "POST", body: JSON.stringify({ word: M.word, sentence: M.sentence, exam: M.exam, language: state.lang }) });
+          M.check = { data: r.feedback };
+        } catch (err) { M.check = { error: err.message }; }
+        if (state.wordModal === M) drawWordModal();
+      });
+    }
+
+    function render() {
+      applyTheme();
+      renderHeader();
+      const root = document.getElementById("appRoot");
+
+      if (!state.user) {
+        const isReg = state.authMode === "register";
+        root.innerHTML = `
+          <div class="max-w-md mx-auto mt-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm fade-in">
+            <div class="text-center mb-6">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold flex items-center justify-center mx-auto mb-3 text-sm">SKB</div>
+              <h1 class="text-2xl font-bold">${isReg ? t("registerTitle") : t("loginTitle")}</h1>
+              <p class="text-xs text-slate-500 mt-1">${t("noGoogle")}</p>
+            </div>
+            <form id="authForm" class="space-y-4">
+              ${isReg ? `<div><label class="block text-xs font-semibold mb-1">${t("nameLabel")}</label><input id="aName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" /></div>` : ""}
+              <div><label class="block text-xs font-semibold mb-1">${t("emailLabel")}</label><input id="aEmail" type="email" required autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" /></div>
+              <div><label class="block text-xs font-semibold mb-1">${t("passLabel")}</label><input id="aPass" type="password" required minlength="6" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" /></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">${isReg ? t("registerBtn") : t("loginBtn")}</button>
+            </form>
+            <button id="toggleAuth" class="w-full mt-4 text-xs text-indigo-600 dark:text-indigo-400 hover:underline">${isReg ? t("toLogin") : t("toReg")}</button>
+          </div>`;
+        document.getElementById("toggleAuth").addEventListener("click", () => { state.authMode = isReg ? "login" : "register"; render(); });
+        document.getElementById("authForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            const path = isReg ? "/api/auth/register" : "/api/auth/login";
+            const payload = isReg
+              ? { full_name: document.getElementById("aName").value, email: document.getElementById("aEmail").value, password: document.getElementById("aPass").value }
+              : { email: document.getElementById("aEmail").value, password: document.getElementById("aPass").value };
+            const res = await api(path, { method: "POST", body: JSON.stringify(payload) });
+            state.token = res.token; state.user = res.user;
+            localStorage.setItem("skibidi_token", res.token);
+            if (state.user.role === "admin") { state.view = "admin"; await loadAdmin(); }
+            else { state.view = "catalog"; await loadExams(); }
+            render();
+          } catch (err) { toast(err.message, "error"); }
+        });
+        return;
+      }
+
+      if (state.view === "grading") {
+        root.innerHTML = `<div class="max-w-md mx-auto mt-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8"><div class="w-12 h-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin mx-auto mb-4"></div><h2 class="font-bold text-lg">${t("gradingTitle")}</h2><p class="text-xs text-slate-500 mt-1">${t("gradingSub")}</p></div>`;
+        return;
+      }
+
+      if (state.view === "exam" && isReview(state.activeExam)) { renderReview(root); return; }
+
+      if (state.view === "vocab") {
+        if (!state.vocabTopics) {
+          root.innerHTML = spinnerHTML("Loading...");
+          ensureVocab().then(() => { if (state.view === "vocab") render(); }).catch(e => toast(e.message, "error"));
+          return;
+        }
+        renderVocab(root);
+        return;
+      }
+
+      if (state.view === "exam" && state.activeExam) {
+        const ex = state.activeExam;
+        root.innerHTML = `
+          <div class="space-y-5 fade-in">
+            <div class="sticky top-16 z-20 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+              <div><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-100 text-indigo-700 mr-2">${ex.exam_type}</span><span class="font-bold">${esc(ex.title)}</span></div>
+              <div class="flex items-center gap-2">
+                <span id="timerVal" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-sm font-bold text-indigo-600">${fmtTime(state.remainingSec)}</span>
+                <button id="exitBtn" class="px-3 py-1.5 rounded-xl border text-xs font-medium">${t("exitExam")}</button>
+              </div>
+            </div>
+            ${ex.questions.map((q, i) => `
+              <div class="bg-white dark:bg-slate-900 border ${state.flaggedIds[q.id]?"border-amber-400":"border-slate-200 dark:border-slate-800"} rounded-2xl p-5 space-y-3">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-indigo-600">Q${i+1} · ${esc(q.skill)}</span>
+                  <button type="button" data-flag="${q.id}" class="text-xs px-2 py-1 rounded-lg border">${state.flaggedIds[q.id] ? "🚩 " + t("flaggedBtn") : "🚩 " + t("flagBtn")}</button>
+                </div>
+                ${passageHTML(q)}
+                <p class="font-semibold text-sm sm:text-base">${esc(q.prompt)}</p>
+                ${q.type === "essay"
+                  ? `<textarea data-essay="${q.id}" rows="7" class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm">${esc(state.activeAnswers[q.id]||"")}</textarea>
+                     <div class="text-xs text-right text-slate-500">${t("wordCount")}: <span id="wc_${q.id}">${((state.activeAnswers[q.id]||"").trim().match(/\b[a-zA-Z0-9'-]+\b/g)||[]).length}</span></div>`
+                  : `<div class="grid sm:grid-cols-2 gap-2.5">${(q.options||[]).map(o => {
+                      const l = o.trim().slice(0,1).toUpperCase();
+                      const sel = state.activeAnswers[q.id] === l;
+                      return `<button type="button" data-mcq="${q.id}" data-val="${l}" class="text-left px-4 py-3 rounded-xl border text-sm ${sel?"border-indigo-600 bg-indigo-50 dark:bg-indigo-950 font-semibold":"border-slate-200 dark:border-slate-700"}">${esc(o)}</button>`;
+                    }).join("")}</div>`}
+              </div>`).join("")}
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-wrap justify-between items-center gap-3">
+              <label class="text-sm flex items-center gap-2 cursor-pointer"><input id="mailCheck" type="checkbox" ${state.sendEmailOpt?"checked":""} class="accent-indigo-600"/> 📧 ${t("sendEmailOpt")}</label>
+              <button id="submitBtn" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">${t("submitExam")}</button>
+            </div>
+          </div>`;
+        document.getElementById("exitBtn").addEventListener("click", () => { stopTimer(); state.view = "catalog"; render(); });
+        document.querySelectorAll("[data-flag]").forEach(b => b.addEventListener("click", () => { state.flaggedIds[b.dataset.flag] = !state.flaggedIds[b.dataset.flag]; render(); }));
+        document.querySelectorAll("[data-mcq]").forEach(b => b.addEventListener("click", () => { state.activeAnswers[b.dataset.mcq] = b.dataset.val; render(); }));
+        document.querySelectorAll("[data-essay]").forEach(a => a.addEventListener("input", () => {
+          state.activeAnswers[a.dataset.essay] = a.value;
+          const el = document.getElementById(`wc_${a.dataset.essay}`);
+          if (el) el.textContent = (a.value.trim().match(/\b[a-zA-Z0-9'-]+\b/g)||[]).length;
+        }));
+        document.getElementById("mailCheck").addEventListener("change", e => state.sendEmailOpt = e.target.checked);
+        document.getElementById("submitBtn").addEventListener("click", async () => {
+          stopTimer();
+          state.view = "grading";
+          render();
+          try {
+            const res = await api(`/api/exams/${ex.id}/submit`, {
+              method: "POST",
+              body: JSON.stringify({
+                answers: state.activeAnswers,
+                duration_seconds: Math.max(1, Math.round((Date.now() - state.examStartTs)/1000)),
+                send_email: state.sendEmailOpt,
+                language: state.lang
+              })
+            });
+            state.activeResult = res;
+            state.resultAI = {};
+            state.view = "result";
+            render();
+          } catch (err) { state.view = "exam"; toast(err.message, "error"); render(); }
+        });
+        return;
+      }
+
+      if (state.view === "result" && state.activeResult) {
+        const r = state.activeResult;
+        const rep = r.report || {};
+        const wrong = rep.wrong_items || [];
+        const right = rep.correct_items || [];
+        const mcqTotal = wrong.length + right.length;
+        const acc = mcqTotal ? Math.round((right.length / mcqTotal) * 100) : 100;
+        root.innerHTML = `
+          <div class="space-y-6 fade-in">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+              <div><span class="px-2 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-700">${r.exam_type}</span><h1 class="text-2xl font-bold mt-1">${esc(r.exam_title)}</h1></div>
+              <button id="backBtn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">${t("backExams")}</button>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-indigo-600 text-white rounded-2xl p-5"><div class="text-xs opacity-80">${t("scoreLabel")}</div><div class="text-2xl font-extrabold mt-1">${esc(r.score_display)}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("accuracyLabel")}</div><div class="text-2xl font-bold text-emerald-600 mt-1">${acc}% (${right.length}/${mcqTotal})</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("timeLabel")}</div><div class="text-2xl font-bold mt-1">${fmtTime(r.duration_seconds || 0)}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("engineLabel")}</div><div class="text-sm font-bold text-indigo-600 mt-2">${esc(r.grading_engine)}</div></div>
+            </div>
+            <div class="grid lg:grid-cols-3 gap-5">
+              <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+                <h2 class="font-bold mb-2">✨ ${t("summaryTitle")}</h2>
+                <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">${esc(rep.summary)}</p>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+                <h2 class="font-bold mb-2">🎯 ${t("planTitle")}</h2>
+                <ol class="text-sm list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-300">${(rep.study_plan||[]).map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+              </div>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-5">
+              <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 rounded-2xl p-5">
+                <h2 class="font-bold text-rose-600 mb-3">❌ ${t("wrongTitle")} (${wrong.length})</h2>
+                ${wrong.length ? wrong.map(w => {
+                  const key = `${r.submission_id || r.id}_${w.question_id}`;
+                  const ai = state.resultAI[key];
+                  const aiPart = !r.exam_id ? "" : ai && ai.loading ? spinnerHTML(t("aiThinking"))
+                    : ai && ai.data ? `<div class="mt-2">${aiAnalysisHTML(ai.data)}</div>`
+                    : `${ai && ai.error ? `<p class="mt-1 text-rose-600">${esc(ai.error)}</p>` : ""}<button type="button" data-res-ai="${esc(w.question_id)}" data-res-ans="${esc(w.user_answer)}" class="mt-2 px-2.5 py-1 rounded-lg bg-violet-600 text-white font-semibold">🤖 ${t("whyWrongBtn")}</button>`;
+                  return `<div class="p-3 mb-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-xs"><b>Q${w.question_number} · ${esc(w.skill)}</b> (${t("yourAns")}: ${esc(w.user_answer)} | ${t("correctAns")}: ${esc(w.correct_answer)})<div class="mt-1">${esc(w.explanation)}</div>${aiPart}</div>`;
+                }).join("") : `<p class="text-sm text-emerald-600">${t("noMistakes")}</p>`}
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900 rounded-2xl p-5">
+                <h2 class="font-bold text-emerald-600 mb-3">✅ ${t("correctTitle")} (${right.length})</h2>
+                ${right.map(c => `<div class="p-3 mb-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-xs"><b>Q${c.question_number} · ${esc(c.skill)}</b> (✓ ${esc(c.correct_answer)})<div class="mt-1">${esc(c.explanation)}</div></div>`).join("")}
+              </div>
+            </div>
+          </div>`;
+        document.getElementById("backBtn").addEventListener("click", () => { state.view = "catalog"; render(); });
+        document.querySelectorAll("[data-res-ai]").forEach(b => b.addEventListener("click", async () => {
+          const qid = b.dataset.resAi;
+          const key = `${r.submission_id || r.id}_${qid}`;
+          state.resultAI[key] = { loading: true }; render();
+          try {
+            const d = await api("/api/ai/explain-mistake", { method: "POST", body: JSON.stringify({
+              exam_id: r.exam_id, question_id: qid, user_answer: (b.dataset.resAns || "").slice(0, 1), language: state.lang }) });
+            state.resultAI[key] = { data: d.analysis };
+          } catch (err) { state.resultAI[key] = { error: err.message }; }
+          if (state.view === "result") render();
+        }));
+        return;
+      }
+
+      if (state.view === "admin" && state.user.role === "admin") {
+        const ov = state.adminOverview || {};
+        const q = state.adminSearch.trim().toLowerCase();
+        const subs = state.adminSubs.filter(s => !q || s.student_name.toLowerCase().includes(q) || s.student_email.toLowerCase().includes(q) || s.exam_title.toLowerCase().includes(q));
+        root.innerHTML = `
+          <div class="space-y-6 fade-in">
+            <div class="flex flex-wrap justify-between items-end gap-3">
+              <div><h1 class="text-2xl font-bold">🛡️ ${t("adminTitle")}</h1><p class="text-sm text-slate-500">${t("adminSub")}</p></div>
+              <button id="newExamBtn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">${t("newExam")}</button>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("statUsers")}</div><div class="text-3xl font-extrabold text-indigo-600 mt-1">${ov.total_users ?? 0}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("statSubs")}</div><div class="text-3xl font-extrabold text-emerald-600 mt-1">${ov.total_submissions ?? 0}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("statSat")}</div><div class="text-3xl font-extrabold mt-1">${ov.avg_sat_score ?? "—"}</div></div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"><div class="text-xs text-slate-500">${t("statIelts")}</div><div class="text-3xl font-extrabold mt-1">${ov.avg_ielts_band ?? "—"}</div></div>
+            </div>
+            <div class="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+              <button data-atab="submissions" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="submissions"?"bg-indigo-600 text-white":"border"}">📊 ${t("tabSubs")} (${state.adminSubs.length})</button>
+              <button data-atab="users" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="users"?"bg-indigo-600 text-white":"border"}">👥 ${t("tabUsers")} (${state.adminUsers.length})</button>
+              <button data-atab="exams" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="exams"?"bg-indigo-600 text-white":"border"}">📝 ${t("tabExams")} (${state.exams.length})</button>
+            </div>
+            ${state.adminTab === "submissions" ? `
+              <input id="adminSearch" value="${esc(state.adminSearch)}" placeholder="${t("searchPh")}" class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" />
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto">
+                <table class="w-full text-sm text-left"><thead class="bg-slate-50 dark:bg-slate-800 text-xs"><tr><th class="p-3">Student</th><th class="p-3">Exam</th><th class="p-3">Score</th><th class="p-3">Date</th><th class="p-3 text-right">Action</th></tr></thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${subs.map(s => `<tr><td class="p-3"><b>${esc(s.student_name)}</b><div class="text-xs text-slate-500">${esc(s.student_email)}</div></td><td class="p-3">${esc(s.exam_title)}</td><td class="p-3 font-bold text-indigo-600">${esc(s.score_display)}</td><td class="p-3 text-xs text-slate-500">${esc(s.submitted_at.slice(0,16))}</td><td class="p-3 text-right"><button data-view-sub="${s.id}" class="px-3 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">${t("viewReport")}</button></td></tr>`).join("") || "<tr><td colspan='5' class='p-6 text-center text-slate-500'>No submissions yet.</td></tr>"}</tbody></table>
+              </div>` : ""}
+            ${state.adminTab === "users" ? `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto">
+                <table class="w-full text-sm text-left"><thead class="bg-slate-50 dark:bg-slate-800 text-xs"><tr><th class="p-3">User</th><th class="p-3">Role</th><th class="p-3">Joined</th><th class="p-3 text-right">Tests</th></tr></thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${state.adminUsers.map(u => `<tr><td class="p-3"><b>${esc(u.full_name)}</b><div class="text-xs text-slate-500">${esc(u.email)}</div></td><td class="p-3">${esc(u.role)}</td><td class="p-3 text-xs">${esc(u.created_at.slice(0,10))}</td><td class="p-3 text-right font-bold">${u.tests_completed}</td></tr>`).join("")}</tbody></table>
+              </div>` : ""}
+            ${state.adminTab === "exams" ? `
+              <div class="grid md:grid-cols-2 gap-4">${state.exams.map(ex => `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-3">
+                  <div><span class="px-2 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-700">${ex.exam_type}</span><h3 class="font-bold mt-2">${esc(ex.title)}</h3><p class="text-xs text-slate-500 mt-1">${ex.question_count} ${t("questionsUnit")} · ${ex.duration_minutes} ${t("minutesUnit")}</p></div>
+                  <div class="flex gap-2"><button data-ed-ex="${ex.id}" class="flex-1 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">✏️ ${t("editBtn")}</button><button data-del-ex="${ex.id}" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold">🗑 ${t("delBtn")}</button></div>
+                </div>`).join("")}</div>` : ""}
+          </div>`;
+        document.getElementById("newExamBtn").addEventListener("click", () => openExamEditorModal(null));
+        document.querySelectorAll("[data-atab]").forEach(b => b.addEventListener("click", () => { state.adminTab = b.dataset.atab; render(); }));
+        const sEl = document.getElementById("adminSearch");
+        if (sEl) sEl.addEventListener("input", e => { state.adminSearch = e.target.value; render(); const x = document.getElementById("adminSearch"); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } });
+        document.querySelectorAll("[data-view-sub]").forEach(b => b.addEventListener("click", () => {
+          const found = state.adminSubs.find(s => String(s.id) === b.dataset.viewSub);
+          if (found) { state.activeResult = found; state.view = "result"; render(); }
+        }));
+        document.querySelectorAll("[data-ed-ex]").forEach(b => b.addEventListener("click", () => {
+          const ex = state.exams.find(e => String(e.id) === b.dataset.edEx);
+          if (ex) openExamEditorModal(ex);
+        }));
+        document.querySelectorAll("[data-del-ex]").forEach(b => b.addEventListener("click", async () => {
+          await api(`/api/admin/exams/${b.dataset.delEx}`, { method: "DELETE" });
+          await loadAdmin(); toast("Đã xóa đề thi."); render();
+        }));
+        return;
+      }
+
+      if (state.view === "history") {
+        root.innerHTML = `<div class="space-y-4 fade-in"><h1 class="text-2xl font-bold">${t("historyTitle")}</h1>
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto">
+            <table class="w-full text-sm text-left"><thead class="bg-slate-50 dark:bg-slate-800 text-xs"><tr><th class="p-3">Exam</th><th class="p-3">Score</th><th class="p-3">Date</th><th class="p-3 text-right">Action</th></tr></thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${state.submissions.map(s => `<tr><td class="p-3 font-medium">${esc(s.exam_title)}</td><td class="p-3 font-bold text-indigo-600">${esc(s.score_display)}</td><td class="p-3 text-xs text-slate-500">${esc(s.submitted_at.slice(0,16))}</td><td class="p-3 text-right"><button data-my-sub="${s.id}" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold">${t("viewReport")}</button></td></tr>`).join("") || "<tr><td colspan='4' class='p-6 text-center text-slate-500'>No completed tests yet.</td></tr>"}</tbody></table>
+          </div></div>`;
+        document.querySelectorAll("[data-my-sub]").forEach(b => b.addEventListener("click", () => {
+          const found = state.submissions.find(s => String(s.id) === b.dataset.mySub);
+          if (found) { state.activeResult = found; state.resultAI = {}; state.view = "result"; render(); }
+        }));
+        return;
+      }
+
+      const list = state.exams.filter(ex => state.filterType === "ALL" || ex.exam_type === state.filterType);
+      const reviewList = list.filter(isReview).sort((a, b) => a.id - b.id);
+      const testList = list.filter(ex => !isReview(ex));
+      const examCard = (ex) => `
+              <div class="bg-white dark:bg-slate-900 border ${isReview(ex) ? "border-amber-200 dark:border-amber-900" : "border-slate-200 dark:border-slate-800"} rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm">
+                <div>
+                  <div class="flex justify-between items-center mb-2">
+                    <span><span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${ex.exam_type==="SAT"?"bg-indigo-100 text-indigo-700":"bg-teal-100 text-teal-700"}">${ex.exam_type}</span>
+                    ${isReview(ex) ? `<span class="ml-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-800">${t("reviewBadge")}</span>` : ""}</span>
+                    <span class="text-xs text-slate-500">${isReview(ex) ? "" : `⏱ ${ex.duration_minutes} ${t("minutesUnit")} · `}${ex.question_count} ${t("questionsUnit")}</span>
+                  </div>
+                  <h2 class="text-lg font-bold">${esc(ex.title)}</h2>
+                  <p class="text-sm text-slate-500 mt-1.5">${esc(ex.description)}</p>
+                </div>
+                <button data-start="${ex.id}" class="w-full py-2.5 rounded-xl ${isReview(ex) ? "bg-amber-600 hover:bg-amber-700" : "bg-indigo-600 hover:bg-indigo-700"} text-white text-sm font-semibold">${isReview(ex) ? t("startReview") : t("startExam")} →</button>
+              </div>`;
+      root.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-wrap justify-between items-end gap-4">
+            <div><h1 class="text-2xl sm:text-3xl font-bold">${t("catalogTitle")}</h1><p class="text-sm text-slate-500 mt-1">${t("catalogSub")}</p></div>
+            <div class="flex gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+              ${["ALL","SAT","IELTS"].map(ft => `<button data-ft="${ft}" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold ${state.filterType===ft?"bg-indigo-600 text-white":""}">${ft==="ALL"?t("filterAll"):ft}</button>`).join("")}
+            </div>
+          </div>
+          ${reviewList.length ? `
+          <section class="space-y-3">
+            <div><h2 class="text-lg font-bold">${t("reviewSecTitle")}</h2><p class="text-xs text-slate-500">${t("reviewSecSub")}</p></div>
+            <div class="grid md:grid-cols-3 gap-5">${reviewList.map(examCard).join("")}</div>
+          </section>` : ""}
+          ${testList.length ? `
+          <section class="space-y-3">
+            <h2 class="text-lg font-bold">${t("testSecTitle")}</h2>
+            <div class="grid md:grid-cols-2 gap-5">${testList.map(examCard).join("")}</div>
+          </section>` : ""}
+        </div>`;
+      document.querySelectorAll("[data-ft]").forEach(b => b.addEventListener("click", () => { state.filterType = b.dataset.ft; render(); }));
+      document.querySelectorAll("[data-start]").forEach(b => b.addEventListener("click", async () => {
+        try {
+          const d = await api(`/api/exams/${b.dataset.start}`);
+          state.activeExam = d.exam; state.activeAnswers = {}; state.flaggedIds = {};
+          state.review = { answers: {}, ai: {}, reasoning: {}, similar: {} };
+          state.examStartTs = Date.now(); state.remainingSec = d.exam.duration_minutes * 60;
+          state.view = "exam";
+          stopTimer();
+          const reviewMode = isReview(d.exam);
+          state.timerHandle = setInterval(() => {
+            state.remainingSec--;
+            const el = document.getElementById("timerVal");
+            // Ôn tập: đồng hồ đếm lên (không áp lực thời gian). Thi thử: đếm ngược.
+            if (el) el.textContent = reviewMode ? fmtTime((Date.now() - state.examStartTs) / 1000) : fmtTime(state.remainingSec);
+          }, 1000);
+          render();
+        } catch (err) { toast(err.message, "error"); }
+      }));
+    }
+
+    document.getElementById("brandBtn").addEventListener("click", () => { if (state.user) { stopTimer(); state.view = "catalog"; render(); } });
+    document.getElementById("langToggleBtn").addEventListener("click", () => { state.lang = state.lang === "vi" ? "en" : "vi"; localStorage.setItem("skibidi_lang", state.lang); render(); });
+    document.getElementById("themeToggleBtn").addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); });
+    document.getElementById("modalOverlay").addEventListener("click", e => { if (e.target.id === "modalOverlay") closeModal(); });
+
+    (async () => {
+      applyTheme();
+      try {
+        const h = await api("/api/health");
+        document.getElementById("apiDot").className = h.claude_api_configured ? "w-2 h-2 rounded-full bg-emerald-500" : "w-2 h-2 rounded-full bg-amber-500";
+        document.getElementById("apiText").textContent = h.claude_api_configured ? "Claude Live" : "Fast Local AI";
+      } catch (e) {}
+      if (state.token) {
+        try {
+          const me = await api("/api/auth/me");
+          state.user = me.user;
+          await loadExams();
+        } catch (e) { state.token = ""; localStorage.removeItem("skibidi_token"); }
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
