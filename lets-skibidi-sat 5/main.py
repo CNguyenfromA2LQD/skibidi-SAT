@@ -638,3 +638,7 @@ async def ai_vocab_check(payload: VocabSentenceRequest, user: Dict[str, Any] = D
     _check_ai_quota(user)
     result = await _run_ai(ai_tutor.check_sentence(payload.word, payload.sentence, payload.exam, payload.language))
     return {"feedback": result}
+
+# ---- Luyện tập (Practice) ----
+from practice_routes import create_practice_router  # noqa: E402
+app.include_router(create_practice_router(require_user, _check_ai_quota))
