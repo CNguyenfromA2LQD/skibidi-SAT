@@ -20,7 +20,7 @@ def _clean_env(key: str, default: str = "") -> str:
 # 1. BIẾN CLAUDE API KEY (Gắn trực tiếp tại đây hoặc thêm trên Vercel Env Vars)
 # ==============================================================================
 # Chấp nhận cả 2 tên biến: CLAUDE_API_KEY (tên cũ trong README) và CLAUDE_API_CODE (tên đang đặt trên Vercel)
-CLAUDE_API_KEY: str = _clean_env("CLAUDE_API_KEY", "") or _clean_env("CLAUDE_API_CODE", "")
+CLAUDE_API_KEY: str = _clean_env("CLAUDE_API_KEY", "")
 # Model "claude-3-5-sonnet-20241022" cũ đã bị Anthropic ngừng phục vụ -> mọi lệnh gọi đều lỗi và
 # web lặng lẽ rơi về "local-fast-engine". Dùng model hiện hành; có thể đổi qua biến môi trường.
 CLAUDE_MODEL: str = _clean_env("CLAUDE_MODEL", "claude-sonnet-5-5")          # chấm bài, tạo câu hỏi
