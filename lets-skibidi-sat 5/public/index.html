@@ -250,7 +250,7 @@
         return;
       }
 
-      const tabs = [{ id: "catalog", label: t("navExams") }, { id: "vocab", label: t("navVocab") }, { id: "history", label: t("navHistory") }];
+      const tabs = [{ id: "catalog", label: t("navExams") }, { id: "practice", label: state.lang === "vi" ? "Luyện tập" : "Practice" }, { id: "vocab", label: t("navVocab") }, { id: "history", label: t("navHistory") }];
       if (state.user.role === "admin") tabs.push({ id: "admin", label: t("navAdmin") });
 
       const navHtml = tabs.map(tb => `
@@ -960,6 +960,8 @@
 
       if (state.view === "exam" && isReview(state.activeExam)) { renderReview(root); return; }
 
+      if (state.view === "practice" && typeof renderPractice === "function") { renderPractice(root); return; }
+
       if (state.view === "vocab") {
         if (!state.vocabTopics) {
           root.innerHTML = spinnerHTML("Loading...");
@@ -1246,5 +1248,6 @@
       render();
     })();
   </script>
+  <script src="/practice.js"></script>
 </body>
 </html>
