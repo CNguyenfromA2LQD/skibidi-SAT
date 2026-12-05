@@ -34,6 +34,12 @@
       strengths: "Điểm mạnh", improve: "Cần cải thiện", model: "Câu trả lời mẫu", better: "Phiên bản tốt hơn",
       upgrades: "Nâng cấp câu", keepsMeaning: "Giữ đúng nghĩa", aiTag: "AI", seedTag: "Mẫu", empty: "Chưa có bài nào.",
       testLink: "Đi tới Thi thử →", loading: "Đang tải...",
+      saveBtn: "☆ Lưu bài này", savedBtn: "★ Đã lưu", unsaveHint: "Bấm để bỏ lưu", saving: "Đang lưu...",
+      savedToast: "Đã lưu vào Bài đã lưu.", savedToastDurable: "Đã lưu vĩnh viễn (commit lên GitHub, web tự cập nhật sau ~1 phút).",
+      savedLocalNote: "Đã lưu trên máy chủ và trình duyệt này. Muốn lưu vĩnh viễn trên mọi thiết bị, hãy cấu hình GITHUB_TOKEN.",
+      unsavedToast: "Đã bỏ lưu bài đọc.", notSavedBanner: "Bài này chưa được lưu. Nếu thấy hay, bấm “Lưu bài này” để giữ lại trong Bài đã lưu — nếu không, bài sẽ mất khi bạn rời trang.",
+      savedSection: "📌 Bài đã lưu", savedEmpty: "Chưa có bài nào. Khi tạo bài đọc bằng AI, bấm “Lưu bài này” để giữ lại ở đây.",
+      localOnly: "chỉ trên máy này", lastScore: "Lần gần nhất",
     },
     en: {
       title: "Practice", sub: "Learn by topic and skill — answers, explanations and AI feedback as you go.",
@@ -60,6 +66,12 @@
       strengths: "Strengths", improve: "To improve", model: "Model answer", better: "Better version",
       upgrades: "Upgraded sentences", keepsMeaning: "Meaning kept", aiTag: "AI", seedTag: "Sample", empty: "Nothing here yet.",
       testLink: "Go to practice tests →", loading: "Loading...",
+      saveBtn: "☆ Save this article", savedBtn: "★ Saved", unsaveHint: "Click to unsave", saving: "Saving...",
+      savedToast: "Saved to your saved articles.", savedToastDurable: "Saved permanently (committed to GitHub; the site updates in ~1 minute).",
+      savedLocalNote: "Saved on the server and in this browser. To keep it on every device, configure GITHUB_TOKEN.",
+      unsavedToast: "Article removed from saved.", notSavedBanner: "This article isn't saved. If you like it, click “Save this article” to keep it — otherwise it's gone when you leave the page.",
+      savedSection: "📌 Saved articles", savedEmpty: "Nothing saved yet. After generating an AI article, click “Save this article” to keep it here.",
+      localOnly: "this device only", lastScore: "Last score",
     },
   };
   const tt = (k) => (PT[state.lang] || PT.vi)[k] || PT.vi[k] || k;
@@ -69,6 +81,16 @@
   const card = "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl";
   const wc = (s) => (String(s || "").match(/\b[\w'-]+\b/g) || []).length;
   const norm = (s) => String(s || "").toLowerCase().replace(/[.,!?;:"'()]/g, "").replace(/\s+/g, " ").trim();
+
+  // ------------------------------------------------------------------ local storage (bản sao bài đã lưu + tiến trình)
+  const userKey = () => (state.user && state.user.email) || "guest";
+  function lsGet(name) { try { return JSON.parse(localStorage.getItem(`skibidi_${name}_${userKey()}`) || "{}") || {}; } catch (e) { return {}; } }
+  function lsSet(name, val) { try { localStorage.setItem(`skibidi_${name}_${userKey()}`, JSON.stringify(val)); } catch (e) {} }
+  const localSaved = () => lsGet("saved_articles");          // { id: article }
+  const progress = () => lsGet("practice_progress");         // { "article:id": {right,total,at} }
+  function recordProgress(kind, id, right, total) {
+    const p = progress(); p[`${kind}:${id}`] = { right, total, at: new Date().toISOString() }; lsSet("practice_progress", p);
+  }
 
   // ------------------------------------------------------------------ state
   const P = {
@@ -125,7 +147,26 @@
         <button data-px="go" data-screen="ielts" class="${card} p-6 text-left hover:border-teal-400 transition">
           <div class="text-3xl mb-2">🌏</div><div class="text-xl font-bold text-teal-600">IELTS</div>
           <p class="text-sm text-slate-500 mt-1">${tt("ieltsDesc")}</p></button>
-      </div>`;
+      </div>
+      ${savedSectionHTML()}`;
+  }
+
+  function savedList() {
+    const server = (P.catalog.saved_articles || []).slice();
+    const ids = new Set(server.map(a => a.id));
+    // Bài chỉ còn bản sao trên trình duyệt (server đã khởi động lại và chưa bật lưu GitHub)
+    Object.values(localSaved()).forEach(a => {
+      if (a && a.id && !ids.has(a.id)) server.push({ id: a.id, exam: a.exam, topic: a.topic, title: a.title, level: a.level,
+        origin: a.origin, reading_minutes: a.reading_minutes, count: (a.questions || []).length, created_at: a.created_at, localOnly: true });
+    });
+    return server.sort((x, y) => String(y.created_at || "").localeCompare(String(x.created_at || "")));
+  }
+
+  function savedSectionHTML() {
+    const list = savedList();
+    return `<section class="space-y-3">${sectionTitle(tt("savedSection"))}
+      ${list.length ? `<div class="grid md:grid-cols-3 gap-4">${list.map(s => listCard(s, "article")).join("")}</div>`
+                    : `<p class="text-sm text-slate-500">${tt("savedEmpty")}</p>`}</section>`;
   }
 
   function satHTML() {
@@ -149,7 +190,11 @@
 
   function listCard(s, kind) {
     const tag = s.origin && s.origin !== "seed" ? `<span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300 text-[10px] font-bold">${tt("aiTag")}</span>` : "";
-    const meta = kind === "article" ? `${s.reading_minutes || "?"} ${tt("minutes")} · ${s.count} ${tt("items")}` : `${s.count} ${tt("items")}`;
+    let meta = kind === "article" ? `${s.reading_minutes || "?"} ${tt("minutes")} · ${s.count} ${tt("items")}` : `${s.count} ${tt("items")}`;
+    if (kind === "article" && s.exam) meta = `${esc(s.exam)} · ${meta}`;
+    const pr = progress()[`${kind}:${s.id}`];
+    if (pr) meta += ` · <span class="text-emerald-600 font-semibold">✓ ${tt("lastScore")}: ${pr.right}/${pr.total}</span>`;
+    if (s.localOnly) meta += ` · <span class="text-amber-600">${tt("localOnly")}</span>`;
     return `<button data-px="open" data-kind="${kind}" data-id="${esc(s.id)}" class="${card} p-4 text-left hover:border-indigo-400 transition flex flex-col gap-1.5">
       <div class="flex items-center gap-1.5 flex-wrap">${s.level ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${esc(s.level)}</span>` : ""}${s.skill && kind === "exercise" ? `<span class="text-[10px] font-semibold text-indigo-600">${esc(s.skill)}</span>` : ""}${tag}</div>
       <div class="font-semibold text-sm">${esc(s.title)}</div><div class="text-xs text-slate-500">${meta}</div></button>`;
@@ -328,6 +373,22 @@
     </div>`;
   }
 
+  function isSaved(d) { return !!(d.saved || localSaved()[d.id]); }
+
+  function saveBarHTML(d, top) {
+    const saved = isSaved(d);
+    const busy = P.run && P.run.saving;
+    const btn = busy ? `<span class="text-xs text-slate-500">${tt("saving")}</span>`
+      : saved ? `<button data-px="unsave" title="${esc(tt("unsaveHint"))}" class="px-4 py-2 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-sm font-semibold">${tt("savedBtn")}</button>`
+              : `<button data-px="save" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">${tt("saveBtn")}</button>`;
+    if (top) {
+      return `<div class="flex flex-wrap items-center gap-3 pt-1">${btn}
+        ${!saved && !busy ? `<span class="text-xs text-amber-700 dark:text-amber-400">${tt("notSavedBanner")}</span>` : ""}</div>`;
+    }
+    return `<div class="flex flex-wrap items-center gap-3">${btn}
+      <button data-px="download" class="text-xs text-slate-500 hover:text-indigo-600">⬇ ${tt("downloadJson")}</button></div>`;
+  }
+
   function runHTML() {
     const R = P.run;
     if (!R || !R.data) return `${backBtn()}${spin(tt("loading"))}`;
@@ -349,13 +410,14 @@
             ${d.level ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">${esc(d.level)}</span>` : ""}
             <span class="text-slate-500">${d.reading_minutes || "?"} ${tt("minutes")}</span></div>
           <h1 class="text-2xl sm:text-3xl font-bold leading-tight">${esc(d.title)}</h1>
-          ${originMsg ? `<p class="text-xs text-slate-500 italic">${originMsg}</p>` : ""}</div>
+          ${originMsg ? `<p class="text-xs text-slate-500 italic">${originMsg}</p>` : ""}
+          ${d.origin && d.origin !== "seed" ? saveBarHTML(d, true) : ""}</div>
         ${paragraphsHTML(d.paragraphs, isIelts)}
         ${(d.glossary || []).length ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-semibold text-slate-500 mr-1">📘 ${tt("glossary")}:</span>
           ${d.glossary.map(g => `<button data-px="word" data-word="${esc(g.word)}" data-meaning="${esc(g.meaning)}" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs"><b>${esc(g.word)}</b> · ${esc(g.meaning)}</button>`).join("")}</div>` : ""}
         ${(d.sources || []).length ? `<div class="${card} p-4 text-sm"><b>📎 ${tt("sources")}</b><ol class="list-decimal list-inside mt-1.5 space-y-1">
           ${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline break-all">${esc(s.title || s.url)}</a></li>`).join("")}</ol></div>` : ""}
-        ${d.origin && d.origin !== "seed" ? `<button data-px="download" class="text-xs text-slate-500 hover:text-indigo-600">⬇ ${tt("downloadJson")}</button>` : ""}
+        ${d.origin && d.origin !== "seed" ? saveBarHTML(d) : ""}
         ${sectionTitle(tt("questions"))}`;
     } else {
       head = `<div class="space-y-1.5"><div class="flex gap-2 text-xs">${d.level ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">${esc(d.level)}</span>` : ""}<span class="font-semibold text-indigo-600 capitalize">${esc(d.skill || "")}</span></div>
@@ -378,7 +440,11 @@
       try {
         const d = await api(`/api/practice/${kind}/${encodeURIComponent(id)}`);
         if (P.run && P.run.id === id) { P.run.data = d.exercise || d.article; rerender(); }
-      } catch (e) { toast(e.message, "error"); back(); }
+      } catch (e) {
+        const local = kind === "article" ? localSaved()[id] : null;   // server mất bài -> dùng bản sao trên trình duyệt
+        if (local && P.run && P.run.id === id) { P.run.data = local; rerender(); }
+        else { toast(e.message, "error"); back(); }
+      }
     }
   }
 
@@ -402,7 +468,32 @@
       return;
     }
     if (a === "pick" && R && !R.checked) { R.ans[b.dataset.q] = Number(b.dataset.i); return rerender(); }
-    if (a === "check" && R) { R.checked = true; rerender(); return; }
+    if (a === "check" && R) {
+      R.checked = true;
+      const d = R.data, items = (R.kind === "exercise" ? d.items : d.questions).filter(q => q.type !== "open");
+      if (items.length) {
+        const right = items.filter(q => q.type === "choice" ? R.ans[q.id] === q.answer_index
+          : (q.accept || []).some(x => norm(x) === norm(R.gaps[q.id]))).length;
+        recordProgress(R.kind, R.id, right, items.length);
+      }
+      rerender(); return;
+    }
+    if ((a === "save" || a === "unsave") && R && R.data) {
+      const d = R.data, saving = a === "save";
+      R.saving = true; rerender();
+      try {
+        const res = await api(`/api/practice/articles/${encodeURIComponent(d.id)}/save`, saving
+          ? { method: "POST", body: JSON.stringify({ article: d }) } : { method: "DELETE" });
+        const ls = localSaved();
+        if (saving) { ls[d.id] = Object.assign({}, d, { saved: true }); d.saved = true; }
+        else { delete ls[d.id]; d.saved = false; }
+        lsSet("saved_articles", ls);
+        if (res.warning) toast(res.warning, "error");
+        else toast(saving ? (res.durable ? tt("savedToastDurable") : tt("savedLocalNote")) : tt("unsavedToast"), "success");
+        api("/api/practice/catalog").then(c => { P.catalog = c; }).catch(() => {});   // làm mới danh sách Bài đã lưu
+      } catch (err) { toast(err.message, "error"); }
+      R.saving = false; return rerender();
+    }
     if (a === "retry" && R) { R.checked = false; R.ans = {}; R.gaps = {}; rerender(); return; }
     if (a === "sample" && R) { R.sample[b.dataset.q] = !R.sample[b.dataset.q]; return rerender(); }
     if (a === "word") {
@@ -423,7 +514,8 @@
       R.fb[qid] = { loading: true }; rerender();
       try {
         const d = await api("/api/practice/feedback", { method: "POST", body: JSON.stringify({
-          source: R.kind, source_id: R.id, item_id: qid, response: text, language: state.lang }) });
+          source: R.kind, source_id: R.id, item_id: qid, response: text, language: state.lang,
+          article: R.kind === "article" && R.data && R.data.origin !== "seed" ? R.data : null }) });
         R.fb[qid] = { data: d.feedback };
       } catch (err) { R.fb[qid] = { error: err.message }; }
       return rerender();

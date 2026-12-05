@@ -28,10 +28,10 @@
             <div class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">SAT &amp; IELTS AI Studio</div>
           </div>
         </button>
-        <nav id="mainNav" class="hidden md:flex items-center gap-1 ml-3"></nav>
+        <nav id="mainNav" class="hidden xl:flex items-center gap-1 ml-3 min-w-0"></nav>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <span id="apiStatusPill" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hidden sm:inline-flex items-center gap-1.5">
+        <span id="apiStatusPill" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hidden 2xl:inline-flex items-center gap-1.5">
           <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="apiText">Claude AI</span>
         </span>
@@ -42,7 +42,7 @@
         <div id="userArea" class="flex items-center gap-2"></div>
       </div>
     </div>
-    <div id="mobileNav" class="md:hidden hidden border-t border-slate-200 dark:border-slate-800 px-4 py-2 flex gap-2 overflow-x-auto bg-white dark:bg-slate-900"></div>
+    <div id="mobileNav" class="xl:hidden hidden border-t border-slate-200 dark:border-slate-800 px-4 py-2 flex gap-2 overflow-x-auto bg-white dark:bg-slate-900"></div>
   </header>
 
   <main id="appRoot" class="max-w-6xl mx-auto px-4 py-6 sm:py-8"></main>
@@ -299,6 +299,7 @@
         questions: [{ id: "q_" + Date.now(), type: "mcq", skill: "Reading & Writing", passage: "", prompt: "", options: ["A. ", "B. ", "C. ", "D. "], correct_answer: "A", explanation: "" }]
       };
 
+      let jsonOpen = false;
       function draw() {
         openModal(`
           <div class="space-y-4">
@@ -338,22 +339,31 @@
               <div class="flex justify-between items-center mb-2">
                 <span class="text-sm font-bold">Questions (${draft.questions.length})</span>
                 <div class="flex gap-1.5">
+                  <button id="importJson" type="button" class="px-2.5 py-1 rounded-lg border text-xs font-semibold">{ } JSON</button>
                   <button id="addMcq" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">+ MCQ</button>
                   <button id="addEssay" type="button" class="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-semibold">+ Essay</button>
                 </div>
               </div>
-              <div class="space-y-3 max-h-60 overflow-y-auto pr-1">
+              ${jsonOpen ? `<div class="mb-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 space-y-2">
+                <p class="text-xs text-slate-500">Dán JSON của cả đề <code>{"title":..., "exam_type":"SAT", "questions":[...]}</code> hoặc chỉ mảng câu hỏi <code>[{"passage":..., "prompt":..., "options":["A. ...","B. ...","C. ...","D. ..."], "correct_answer":"B", "explanation":...}]</code>. Câu hỏi nhập vào sẽ thay thế danh sách hiện tại.</p>
+                <textarea id="jsonText" rows="6" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent font-mono text-xs">${esc(JSON.stringify(isNew && draft.questions.length === 1 && !draft.questions[0].prompt ? [] : draft.questions, null, 1))}</textarea>
+                <div class="flex gap-2"><button id="jsonApply" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Áp dụng</button><button id="jsonClose" type="button" class="px-3 py-1.5 rounded-lg border text-xs">Đóng</button></div>
+              </div>` : ""}
+              <div class="space-y-3 max-h-[45vh] overflow-y-auto pr-1">
                 ${draft.questions.map((q, idx) => `
                   <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
-                    <div class="flex justify-between"><b>Q${idx+1} (${q.type.toUpperCase()})</b><button type="button" data-rm="${idx}" class="text-rose-500">Remove</button></div>
+                    <div class="flex justify-between gap-2"><b>Q${idx+1} (${q.type.toUpperCase()})</b>
+                      <input data-qf="skill" data-qi="${idx}" value="${esc(q.skill || "")}" placeholder="Skill (VD: RW — Words in Context)" class="flex-1 px-2 py-0.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                      <button type="button" data-rm="${idx}" class="text-rose-500">Remove</button></div>
+                    <textarea data-qf="passage" data-qi="${idx}" rows="3" placeholder="Passage / đoạn văn (không bắt buộc)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent">${esc(q.passage || "")}</textarea>
                     <input data-qf="prompt" data-qi="${idx}" value="${esc(q.prompt)}" placeholder="Question prompt..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
                     ${q.type === "mcq" ? `
                       <div class="grid grid-cols-2 gap-1.5">
                         ${[0,1,2,3].map(oi => `<input data-qo="${oi}" data-qi="${idx}" value="${esc((q.options||[])[oi]||"")}" placeholder="Option ${String.fromCharCode(65+oi)}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />`).join("")}
                       </div>
-                      <div class="grid grid-cols-3 gap-1.5">
-                        <input data-qf="correct_answer" data-qi="${idx}" value="${esc(q.correct_answer)}" placeholder="Answer (A-D)" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
-                        <input data-qf="explanation" data-qi="${idx}" value="${esc(q.explanation)}" placeholder="Explanation..." class="col-span-2 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                      <div class="grid grid-cols-4 gap-1.5">
+                        <select data-qf="correct_answer" data-qi="${idx}" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950">${"ABCD".split("").map(L => `<option ${String(q.correct_answer || "").toUpperCase() === L ? "selected" : ""}>${L}</option>`).join("")}</select>
+                        <textarea data-qf="explanation" data-qi="${idx}" rows="2" placeholder="Explanation / giải thích..." class="col-span-3 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent">${esc(q.explanation || "")}</textarea>
                       </div>` : ""}
                   </div>`).join("")}
               </div>
@@ -371,7 +381,26 @@
           draft.description = document.getElementById("edDesc").value.trim();
           draft.mode = document.getElementById("edMode").value;
         };
-        document.querySelectorAll("[data-qf]").forEach(i => i.addEventListener("input", () => draft.questions[Number(i.dataset.qi)][i.dataset.qf] = i.value));
+        document.querySelectorAll("[data-qf]").forEach(i => i.addEventListener(i.tagName === "SELECT" ? "change" : "input", () => draft.questions[Number(i.dataset.qi)][i.dataset.qf] = i.value));
+        document.getElementById("importJson").addEventListener("click", () => { sync(); jsonOpen = !jsonOpen; draw(); });
+        const jc = document.getElementById("jsonClose");
+        if (jc) jc.addEventListener("click", () => { jsonOpen = false; draw(); });
+        const ja = document.getElementById("jsonApply");
+        if (ja) ja.addEventListener("click", () => {
+          let data;
+          try { data = JSON.parse(document.getElementById("jsonText").value); } catch (e) { toast("JSON không hợp lệ: " + e.message, "error"); return; }
+          const qs = Array.isArray(data) ? data : (data && Array.isArray(data.questions) ? data.questions : null);
+          if (!qs || !qs.length) { toast("Không tìm thấy mảng câu hỏi.", "error"); return; }
+          if (!Array.isArray(data)) ["title", "exam_type", "section", "difficulty", "duration_minutes", "description", "mode"].forEach(k => { if (data[k] != null) draft[k] = data[k]; });
+          draft.questions = qs.map((q, i) => {
+            const type = q.type === "essay" ? "essay" : "mcq";
+            const opts = (q.options || []).map((o, oi) => /^[A-D][.)]\s/.test(String(o)) ? String(o) : `${"ABCD"[oi]}. ${o}`);
+            return Object.assign({}, q, { id: q.id || `q_${Date.now()}_${i}`, type, skill: q.skill || "General", passage: q.passage || "",
+              prompt: q.prompt || "", options: type === "mcq" ? opts : [], correct_answer: String(q.correct_answer || q.answer || "").toUpperCase().slice(0, 1),
+              explanation: q.explanation || "" });
+          });
+          jsonOpen = false; toast(`Đã nhập ${draft.questions.length} câu hỏi.`, "success"); draw();
+        });
         document.querySelectorAll("[data-qo]").forEach(i => i.addEventListener("input", () => {
           const qi = Number(i.dataset.qi), oi = Number(i.dataset.qo);
           if (!draft.questions[qi].options) draft.questions[qi].options = [];
@@ -386,11 +415,12 @@
           sync();
           if (!draft.title || !draft.questions.length) { toast("Nhập tên đề và ít nhất 1 câu hỏi.", "error"); return; }
           try {
-            if (isNew) await api("/api/admin/exams", { method: "POST", body: JSON.stringify(draft) });
-            else await api(`/api/admin/exams/${draft.id}`, { method: "PUT", body: JSON.stringify(draft) });
+            const r = isNew ? await api("/api/admin/exams", { method: "POST", body: JSON.stringify(draft) })
+                            : await api(`/api/admin/exams/${draft.id}`, { method: "PUT", body: JSON.stringify(draft) });
             await loadAdmin();
             closeModal();
-            toast("Đã lưu đề thi!", "success");
+            if (r.warning) toast("Đã lưu đề. " + r.warning, "error");
+            else toast("Đã lưu đề và đồng bộ lên GitHub!", "success");
             render();
           } catch (e) { toast(e.message, "error"); }
         });
@@ -717,7 +747,7 @@
       const known = !!state.vocabKnown[w.id];
       return `<div class="bg-white dark:bg-slate-900 border ${known ? "border-emerald-300 dark:border-emerald-900" : "border-slate-200 dark:border-slate-800"} rounded-2xl p-4 flex flex-col gap-2">
         <div class="flex items-start justify-between gap-2">
-          <div><span class="text-lg font-bold">${esc(w.word)}</span> <span class="text-xs italic text-slate-500">${esc(w.pos)}</span>
+          <div><span class="text-lg font-bold">${esc(w.word)}</span> <span class="text-xs italic text-slate-500">${esc(w.pos)}</span>${w.custom ? ` <span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300 text-[10px] font-bold align-middle">MỚI</span>` : ""}
             <button type="button" data-speak="${esc(w.word)}" title="Pronounce" class="ml-1 text-sm align-middle">🔊</button></div>
           ${known ? `<span class="shrink-0 px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 text-[11px] font-bold">✓ ${t("knownLbl")}</span>` : ""}
         </div>
@@ -725,6 +755,8 @@
         <div class="text-xs text-slate-500 italic">${esc(w.definition_en)}</div>
         <div class="text-sm text-slate-700 dark:text-slate-300 border-l-2 border-indigo-300 pl-2.5">${esc(w.example)}</div>
         ${(w.related || []).length ? `<div class="flex flex-wrap gap-1">${w.related.map(r => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px]">${esc(r)}</span>`).join("")}</div>` : ""}
+        ${(w.antonyms || []).length ? `<div class="text-[11px] text-slate-500">≠ ${w.antonyms.map(esc).join(", ")}</div>` : ""}
+        ${(w.word_family || []).length ? `<div class="text-[11px] text-slate-500">🌱 ${w.word_family.map(esc).join(" · ")}</div>` : ""}
         <div class="flex gap-2 pt-1 mt-auto">
           <button type="button" data-known-toggle="${esc(w.id)}" class="flex-1 py-1.5 rounded-lg border text-xs font-semibold ${known ? "border-emerald-400 text-emerald-700 dark:text-emerald-300" : "border-slate-300 dark:border-slate-700"}">${known ? "↺ " + t("knownLbl") : "✓ " + t("markKnown")}</button>
           <button type="button" data-deep="${esc(w.id)}" class="flex-1 py-1.5 rounded-lg bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300 text-xs font-semibold">🤖 ${t("deepDive")}</button>
@@ -1119,6 +1151,7 @@
               <button data-atab="submissions" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="submissions"?"bg-indigo-600 text-white":"border"}">📊 ${t("tabSubs")} (${state.adminSubs.length})</button>
               <button data-atab="users" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="users"?"bg-indigo-600 text-white":"border"}">👥 ${t("tabUsers")} (${state.adminUsers.length})</button>
               <button data-atab="exams" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="exams"?"bg-indigo-600 text-white":"border"}">📝 ${t("tabExams")} (${state.exams.length})</button>
+              <button data-atab="vocab" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${state.adminTab==="vocab"?"bg-indigo-600 text-white":"border"}">📚 ${state.lang === "vi" ? "Từ vựng" : "Vocabulary"}</button>
             </div>
             ${state.adminTab === "submissions" ? `
               <input id="adminSearch" value="${esc(state.adminSearch)}" placeholder="${t("searchPh")}" class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" />
@@ -1134,10 +1167,12 @@
             ${state.adminTab === "exams" ? `
               <div class="grid md:grid-cols-2 gap-4">${state.exams.map(ex => `
                 <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-3">
-                  <div><span class="px-2 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-700">${ex.exam_type}</span><h3 class="font-bold mt-2">${esc(ex.title)}</h3><p class="text-xs text-slate-500 mt-1">${ex.question_count} ${t("questionsUnit")} · ${ex.duration_minutes} ${t("minutesUnit")}</p></div>
+                  <div><span class="px-2 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-700">${ex.exam_type}</span>${ex.mode === "review" ? ` <span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800">${t("reviewBadge")}</span>` : ""}<h3 class="font-bold mt-2">${esc(ex.title)}</h3><p class="text-xs text-slate-500 mt-1">${ex.question_count} ${t("questionsUnit")} · ${ex.duration_minutes} ${t("minutesUnit")}</p></div>
                   <div class="flex gap-2"><button data-ed-ex="${ex.id}" class="flex-1 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">✏️ ${t("editBtn")}</button><button data-del-ex="${ex.id}" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold">🗑 ${t("delBtn")}</button></div>
                 </div>`).join("")}</div>` : ""}
+            ${state.adminTab === "vocab" ? `<div id="adminVocabRoot"></div>` : ""}
           </div>`;
+        if (state.adminTab === "vocab" && typeof renderAdminVocab === "function") renderAdminVocab(document.getElementById("adminVocabRoot"));
         document.getElementById("newExamBtn").addEventListener("click", () => openExamEditorModal(null));
         document.querySelectorAll("[data-atab]").forEach(b => b.addEventListener("click", () => { state.adminTab = b.dataset.atab; render(); }));
         const sEl = document.getElementById("adminSearch");
@@ -1151,8 +1186,13 @@
           if (ex) openExamEditorModal(ex);
         }));
         document.querySelectorAll("[data-del-ex]").forEach(b => b.addEventListener("click", async () => {
-          await api(`/api/admin/exams/${b.dataset.delEx}`, { method: "DELETE" });
-          await loadAdmin(); toast("Đã xóa đề thi."); render();
+          const ex = state.exams.find(e => String(e.id) === b.dataset.delEx);
+          if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Bấm lần nữa để xoá"; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ""; b.textContent = "🗑 " + t("delBtn"); } }, 3000); return; }
+          try {
+            const r = await api(`/api/admin/exams/${b.dataset.delEx}`, { method: "DELETE" });
+            await loadAdmin(); render();
+            toast(r.warning ? `Đã xoá "${ex ? ex.title : ""}". ${r.warning}` : "Đã xoá đề thi (đã đồng bộ GitHub).", r.warning ? "error" : "success");
+          } catch (e) { toast(e.message, "error"); }
         }));
         return;
       }
@@ -1249,5 +1289,6 @@
     })();
   </script>
   <script src="/practice.js"></script>
+  <script src="/admin.js"></script>
 </body>
 </html>

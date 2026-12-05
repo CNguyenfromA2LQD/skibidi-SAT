@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -145,7 +146,7 @@ def init_db() -> None:
             """
             INSERT INTO exams
             (title, exam_type, section, difficulty, duration_minutes, description, questions_json, is_published, mode, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 ex["title"],
@@ -155,6 +156,7 @@ def init_db() -> None:
                 ex["duration_minutes"],
                 ex["description"],
                 json.dumps(ex["questions"], ensure_ascii=False),
+                0 if ex.get("is_published") is False else 1,
                 ex.get("mode", "test"),
                 now,
                 now,
@@ -231,7 +233,7 @@ def delete_session(_token: str) -> None:
     return None
 
 
-def get_seed_exams() -> List[Dict[str, Any]]:
+def _builtin_seed_exams() -> List[Dict[str, Any]]:
     ielts_exam = {
         "title": "IELTS Academic Practice Test #1 (Reading & Writing Task 2)",
         "exam_type": "IELTS",
@@ -293,3 +295,38 @@ def get_seed_exams() -> List[Dict[str, Any]]:
         ],
     }
     return sat_review_bank.get_sat_review_sets() + sat_bank.get_sat_exams() + [ielts_exam]
+
+
+def builtin_seed_titles() -> List[str]:
+    return [e["title"] for e in _builtin_seed_exams()]
+
+
+def _load_custom_exams() -> List[Dict[str, Any]]:
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "custom_exams.json")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def get_seed_exams() -> List[Dict[str, Any]]:
+    """Đề có sẵn + đề admin đã lưu trong custom_exams.json.
+    Mục custom trùng tiêu đề sẽ thay thế đề có sẵn; mục {"title": ..., "deleted": true} sẽ ẩn đề có sẵn đó."""
+    exams = {e["title"]: e for e in _builtin_seed_exams()}
+    for c in _load_custom_exams():
+        title = c.get("title") if isinstance(c, dict) else None
+        if not title:
+            continue
+        if c.get("deleted"):
+            exams.pop(title, None)
+            continue
+        if c.get("exam_type") in ("SAT", "IELTS") and isinstance(c.get("questions"), list) and c["questions"]:
+            exams[title] = {
+                "title": title, "exam_type": c["exam_type"], "section": c.get("section") or "General",
+                "difficulty": c.get("difficulty") or "Medium", "duration_minutes": int(c.get("duration_minutes") or 30),
+                "description": c.get("description") or "", "mode": c.get("mode") if c.get("mode") in ("test", "review") else "test",
+                "is_published": c.get("is_published", True) is not False, "questions": c["questions"],
+            }
+    return list(exams.values())

@@ -3,9 +3,15 @@ Kho từ vựng theo chủ đề cho SAT và IELTS.
 Mỗi mục: (word, part_of_speech, nghĩa tiếng Việt, English definition, example, [synonyms / collocations])
 - SAT: tập trung từ học thuật hay xuất hiện ở Words in Context & các đoạn văn theo chủ đề.
 - IELTS: tập trung collocation dùng được ngay trong Writing Task 2 / Speaking.
-Muốn thêm từ: chỉ cần thêm 1 tuple vào đúng chủ đề, frontend tự hiển thị.
+Muốn thêm từ: dùng tab Admin → Từ vựng trên web (AI soạn nghĩa, admin duyệt), hoặc thêm 1 tuple vào đúng chủ đề.
+Từ admin đã duyệt nằm trong api/custom_vocab.json (được commit tự động nếu đã cấu hình GitHub)
+và trong DB (để hiện ngay, trước khi Vercel deploy xong).
 """
-from typing import Any, Dict, List
+import json
+import os
+from typing import Any, Dict, List, Optional
+
+CUSTOM_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "custom_vocab.json")
 
 TOPICS: List[Dict[str, Any]] = [
     # ============================== SAT ==============================
@@ -267,27 +273,79 @@ TOPICS: List[Dict[str, Any]] = [
 ]
 
 
-def get_vocab_topics() -> List[Dict[str, Any]]:
-    """Trả về danh sách chủ đề với từ vựng dạng object (JSON-friendly)."""
+def builtin_topic_list() -> List[Dict[str, Any]]:
+    return [{k: t[k] for k in ("id", "exam", "icon", "name_vi", "name_en")} for t in TOPICS]
+
+
+def load_custom_file() -> Dict[str, Any]:
+    try:
+        with open(CUSTOM_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {"topics": list(data.get("topics") or []), "words": list(data.get("words") or [])}
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {"topics": [], "words": []}
+
+
+def _word_obj(w: Dict[str, Any]) -> Dict[str, Any]:
+    related = [str(x) for x in (w.get("synonyms") or [])] + [str(x) for x in (w.get("collocations") or [])]
+    if not related:
+        related = [str(x) for x in (w.get("related") or [])]
+    return {
+        "id": str(w["id"]),
+        "word": str(w.get("word", "")),
+        "pos": str(w.get("pos", "")),
+        "meaning_vi": str(w.get("meaning_vi", "")),
+        "definition_en": str(w.get("definition_en", "")),
+        "example": str(w.get("example", "")),
+        "related": related,
+        "antonyms": [str(x) for x in (w.get("antonyms") or [])],
+        "word_family": [str(x) for x in (w.get("word_family") or [])],
+        "custom": True,
+    }
+
+
+def get_vocab_topics(extra: Optional[Dict[str, Any]] = None, removed_ids: Optional[set] = None) -> List[Dict[str, Any]]:
+    """Trả về danh sách chủ đề với từ vựng dạng object (JSON-friendly).
+    extra: {"topics": [...], "words": [...]} từ DB (từ vừa duyệt, chưa có trong file).
+    removed_ids: id từ custom vừa bị xoá (ẩn ngay, trước khi Vercel deploy xong)."""
+    removed_ids = removed_ids or set()
     result = []
     for topic in TOPICS:
         words = []
-        for idx, (word, pos, vi, en, ex, extra) in enumerate(topic["words"]):
-            words.append({
-                "id": f"{topic['id']}_{idx}",
-                "word": word,
-                "pos": pos,
-                "meaning_vi": vi,
-                "definition_en": en,
-                "example": ex,
-                "related": extra,
-            })
-        result.append({
-            "id": topic["id"],
-            "exam": topic["exam"],
-            "icon": topic["icon"],
-            "name_vi": topic["name_vi"],
-            "name_en": topic["name_en"],
-            "words": words,
-        })
-    return result
+        for idx, (word, pos, vi, en, ex, rel) in enumerate(topic["words"]):
+            words.append({"id": f"{topic['id']}_{idx}", "word": word, "pos": pos, "meaning_vi": vi,
+                          "definition_en": en, "example": ex, "related": rel})
+        result.append({"id": topic["id"], "exam": topic["exam"], "icon": topic["icon"],
+                       "name_vi": topic["name_vi"], "name_en": topic["name_en"], "words": words})
+
+    custom = load_custom_file()
+    if extra:
+        custom["topics"] += list(extra.get("topics") or [])
+        custom["words"] += list(extra.get("words") or [])
+    by_id = {t["id"]: t for t in result}
+    for t in custom["topics"]:
+        if t.get("id") and t["id"] not in by_id and t.get("exam") in ("SAT", "IELTS"):
+            nt = {"id": t["id"], "exam": t["exam"], "icon": t.get("icon") or "📌", "name_vi": t.get("name_vi") or t["id"],
+                  "name_en": t.get("name_en") or t["id"], "words": [], "custom": True}
+            result.append(nt)
+            by_id[nt["id"]] = nt
+    seen = set()
+    for w in custom["words"]:
+        wid = str(w.get("id", ""))
+        topic = by_id.get(w.get("topic"))
+        if not wid or wid in seen or wid in removed_ids or not topic or not w.get("word"):
+            continue
+        seen.add(wid)
+        topic["words"].append(_word_obj(w))
+    return [t for t in result if t["words"] or not t.get("custom")]
+
+
+def all_words_index() -> Dict[str, List[str]]:
+    """word (chữ thường) -> danh sách topic id đang chứa từ đó (để phát hiện trùng)."""
+    idx: Dict[str, List[str]] = {}
+    for t in get_vocab_topics():
+        for w in t["words"]:
+            idx.setdefault(w["word"].strip().lower(), []).append(t["id"])
+    return idx

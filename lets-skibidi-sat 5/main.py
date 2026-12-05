@@ -22,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+import admin_content
 import ai_grader
 import ai_tutor
 import claude_client
@@ -474,10 +475,31 @@ def admin_submissions(_admin: Dict[str, Any] = Depends(require_admin)):
     }
 
 
+def _check_exam_payload(payload: "ExamPayload") -> None:
+    for i, q in enumerate(payload.questions):
+        if not isinstance(q, dict) or not str(q.get("prompt", "")).strip():
+            raise HTTPException(status_code=400, detail=f"Câu {i + 1} chưa có nội dung câu hỏi.")
+        q.setdefault("id", f"q_{i + 1}")
+        if q.get("type", "mcq") == "mcq":
+            opts = [o for o in (q.get("options") or []) if str(o).strip()]
+            ans = str(q.get("correct_answer", "")).strip().upper()[:1]
+            if len(opts) < 2 or ans not in "ABCD"[:len(opts)] or not ans:
+                raise HTTPException(status_code=400, detail=f"Câu {i + 1}: cần ít nhất 2 phương án và đáp án A–D hợp lệ.")
+            q["correct_answer"] = ans
+    titles = [q.get("id") for q in payload.questions]
+    if len(set(titles)) != len(titles):
+        for i, q in enumerate(payload.questions):
+            q["id"] = f"{q.get('id') or 'q'}_{i + 1}"
+
+
 @app.post("/api/admin/exams")
-def admin_create_exam(payload: ExamPayload, _admin: Dict[str, Any] = Depends(require_admin)):
+async def admin_create_exam(payload: ExamPayload, _admin: Dict[str, Any] = Depends(require_admin)):
+    _check_exam_payload(payload)
     now = database.utc_now_iso()
     conn = database.get_conn()
+    if conn.execute("SELECT 1 FROM exams WHERE title = ?", (payload.title,)).fetchone():
+        conn.close()
+        raise HTTPException(status_code=400, detail="Đã có đề trùng tiêu đề. Hãy đặt tên khác.")
     cur = conn.execute(
         """
         INSERT INTO exams
@@ -502,16 +524,22 @@ def admin_create_exam(payload: ExamPayload, _admin: Dict[str, Any] = Depends(req
     conn.commit()
     row = conn.execute("SELECT * FROM exams WHERE id = ?", (exam_id,)).fetchone()
     conn.close()
-    return {"exam": _row_to_exam(row, include_answers=True)}
+    sync = await admin_content.sync_exam(payload.model_dump())
+    return {"exam": _row_to_exam(row, include_answers=True), **sync}
 
 
 @app.put("/api/admin/exams/{exam_id}")
-def admin_update_exam(exam_id: int, payload: ExamPayload, _admin: Dict[str, Any] = Depends(require_admin)):
+async def admin_update_exam(exam_id: int, payload: ExamPayload, _admin: Dict[str, Any] = Depends(require_admin)):
+    _check_exam_payload(payload)
     conn = database.get_conn()
-    existing = conn.execute("SELECT id FROM exams WHERE id = ?", (exam_id,)).fetchone()
+    existing = conn.execute("SELECT id, title FROM exams WHERE id = ?", (exam_id,)).fetchone()
     if not existing:
         conn.close()
         raise HTTPException(status_code=404, detail="Không tìm thấy đề thi.")
+    if conn.execute("SELECT 1 FROM exams WHERE title = ? AND id != ?", (payload.title, exam_id)).fetchone():
+        conn.close()
+        raise HTTPException(status_code=400, detail="Đã có đề khác trùng tiêu đề.")
+    old_title = existing["title"]
     conn.execute(
         """
         UPDATE exams
@@ -536,18 +564,22 @@ def admin_update_exam(exam_id: int, payload: ExamPayload, _admin: Dict[str, Any]
     conn.commit()
     row = conn.execute("SELECT * FROM exams WHERE id = ?", (exam_id,)).fetchone()
     conn.close()
-    return {"exam": _row_to_exam(row, include_answers=True)}
+    sync = await admin_content.sync_exam(payload.model_dump(), old_title=old_title)
+    return {"exam": _row_to_exam(row, include_answers=True), **sync}
 
 
 @app.delete("/api/admin/exams/{exam_id}")
-def admin_delete_exam(exam_id: int, _admin: Dict[str, Any] = Depends(require_admin)):
+async def admin_delete_exam(exam_id: int, _admin: Dict[str, Any] = Depends(require_admin)):
     conn = database.get_conn()
-    cur = conn.execute("DELETE FROM exams WHERE id = ?", (exam_id,))
+    row = conn.execute("SELECT title FROM exams WHERE id = ?", (exam_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Không tìm thấy đề thi.")
+    conn.execute("DELETE FROM exams WHERE id = ?", (exam_id,))
     conn.commit()
     conn.close()
-    if cur.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Không tìm thấy đề thi.")
-    return {"status": "deleted", "exam_id": exam_id}
+    sync = await admin_content.sync_exam(None, old_title=row["title"])
+    return {"status": "deleted", "exam_id": exam_id, **sync}
 
 
 # ==============================================================================
@@ -594,7 +626,7 @@ async def _run_ai(coro):
 
 @app.get("/api/vocab")
 def get_vocab(_user: Dict[str, Any] = Depends(require_user)):
-    return {"topics": vocab_bank.get_vocab_topics()}
+    return {"topics": admin_content.current_vocab_topics()}
 
 
 @app.post("/api/ai/explain-mistake")
@@ -642,3 +674,6 @@ async def ai_vocab_check(payload: VocabSentenceRequest, user: Dict[str, Any] = D
 # ---- Luyện tập (Practice) ----
 from practice_routes import create_practice_router  # noqa: E402
 app.include_router(create_practice_router(require_user, _check_ai_quota))
+
+# ---- Quản trị nội dung (từ vựng qua AI pending, đồng bộ đề) ----
+app.include_router(admin_content.create_admin_router(require_admin))

@@ -17,10 +17,13 @@ from pydantic import BaseModel, Field
 import claude_client
 import config
 import database
+import github_store
 import practice_ai
 import practice_bank
 
 ARTICLES_PER_USER_PER_DAY = int(os.getenv("ARTICLES_PER_USER_PER_DAY", "5"))
+# Bài vừa "Bỏ lưu" nhưng vẫn còn trong practice_articles.json cho tới khi Vercel deploy xong -> ẩn ngay
+_RECENTLY_UNSAVED: set = set()
 
 
 class GenerateArticleRequest(BaseModel):
@@ -37,6 +40,11 @@ class FeedbackRequest(BaseModel):
     item_id: str = Field(min_length=1, max_length=80)
     response: str = Field(min_length=3, max_length=6000)
     language: str = "vi"
+    article: Optional[Dict[str, Any]] = None  # bản sao bài đã lưu trên trình duyệt (khi server không còn bài)
+
+
+class SaveArticleRequest(BaseModel):
+    article: Optional[Dict[str, Any]] = None  # gửi kèm khi server đã mất bài (VD: vừa khởi động lại)
 
 
 # ---------------------------------------------------------------- lưu bài đọc AI
@@ -47,16 +55,57 @@ def _ensure_table() -> None:
                id TEXT PRIMARY KEY, exam TEXT NOT NULL, topic TEXT NOT NULL, title TEXT NOT NULL,
                data_json TEXT NOT NULL, created_by INTEGER, created_at TEXT NOT NULL)"""
     )
+    # Migration: cột "saved". Bài AI mới tạo có saved = 0 (chưa lưu), chỉ hiện trong danh sách khi bấm Lưu.
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(practice_articles)").fetchall()}
+    if "saved" not in cols:
+        conn.execute("ALTER TABLE practice_articles ADD COLUMN saved INTEGER NOT NULL DEFAULT 0")
+        conn.execute("UPDATE practice_articles SET saved = 1")  # bài tạo trước khi có tính năng này: giữ như cũ
     conn.commit()
     conn.close()
 
 
-def _db_articles() -> List[Dict[str, Any]]:
+def _db_articles(saved_only: bool = True) -> List[Dict[str, Any]]:
     _ensure_table()
     conn = database.get_conn()
-    rows = conn.execute("SELECT data_json FROM practice_articles ORDER BY created_at DESC LIMIT 200").fetchall()
+    sql = "SELECT data_json, saved FROM practice_articles"
+    if saved_only:
+        sql += " WHERE saved = 1"
+    rows = conn.execute(sql + " ORDER BY created_at DESC LIMIT 200").fetchall()
     conn.close()
-    return [json.loads(r["data_json"]) for r in rows]
+    out = []
+    for r in rows:
+        a = json.loads(r["data_json"])
+        a["saved"] = bool(r["saved"])
+        out.append(a)
+    return out
+
+
+def _all_listed_articles() -> List[Dict[str, Any]]:
+    """Bài mẫu + bài đã lưu vĩnh viễn (file JSON) + bài đã lưu trong DB; bỏ trùng theo id."""
+    seen, out = set(), []
+    for a in practice_bank.static_articles():
+        if a["id"] in _RECENTLY_UNSAVED:
+            continue
+        if a.get("origin", "seed") != "seed":
+            a["saved"] = True
+        seen.add(a["id"]); out.append(a)
+    for a in _db_articles():
+        if a["id"] not in seen:
+            seen.add(a["id"]); out.append(a)
+    return out
+
+
+def _clean_client_article(art: Optional[Dict[str, Any]], aid: str) -> Optional[Dict[str, Any]]:
+    """Kiểm tra sơ bộ bản sao bài đọc gửi từ trình duyệt trước khi dùng/lưu."""
+    if not isinstance(art, dict) or art.get("id") != aid or not aid.startswith("ai_"):
+        return None
+    if len(json.dumps(art, ensure_ascii=False)) > 120_000:
+        return None
+    if not isinstance(art.get("paragraphs"), list) or not isinstance(art.get("questions"), list):
+        return None
+    if art.get("exam") not in ("SAT", "IELTS"):
+        return None
+    return art
 
 
 def _find_article(aid: str) -> Optional[Dict[str, Any]]:
@@ -65,9 +114,13 @@ def _find_article(aid: str) -> Optional[Dict[str, Any]]:
             return a
     _ensure_table()
     conn = database.get_conn()
-    row = conn.execute("SELECT data_json FROM practice_articles WHERE id = ?", (aid,)).fetchone()
+    row = conn.execute("SELECT data_json, saved FROM practice_articles WHERE id = ?", (aid,)).fetchone()
     conn.close()
-    return json.loads(row["data_json"]) if row else None
+    if not row:
+        return None
+    art = json.loads(row["data_json"])
+    art["saved"] = bool(row["saved"])
+    return art
 
 
 def _topic_name(exam: str, topic: str) -> str:
@@ -98,7 +151,7 @@ def create_practice_router(require_user: Callable, check_quota: Callable) -> API
     @router.get("/api/practice/catalog")
     def catalog(_user: Dict[str, Any] = Depends(require_user)):
         exercises = practice_bank.all_exercises()
-        articles = practice_bank.static_articles() + _db_articles()
+        articles = _all_listed_articles()
         sat_topics = []
         for t in practice_bank.SAT_TOPICS:
             sat_topics.append(dict(t,
@@ -113,7 +166,9 @@ def create_practice_router(require_user: Callable, check_quota: Callable) -> API
             "ielts": {"skills": ielts_skills,
                       "article_topics": IELTS_ARTICLE_TOPICS,
                       "articles": [practice_bank.summary(a) for a in articles if a["exam"] == "IELTS"]},
+            "saved_articles": [dict(practice_bank.summary(a), saved=True) for a in articles if a.get("saved")],
             "ai_enabled": bool(config.CLAUDE_API_KEY),
+            "durable_save": github_store.enabled(),
         }
 
     @router.get("/api/practice/exercise/{eid}")
@@ -127,8 +182,57 @@ def create_practice_router(require_user: Callable, check_quota: Callable) -> API
     def get_article(aid: str, _user: Dict[str, Any] = Depends(require_user)):
         art = _find_article(aid)
         if not art:
-            raise HTTPException(status_code=404, detail="Không tìm thấy bài đọc (bài AI có thể đã bị xoá khi server khởi động lại).")
+            raise HTTPException(status_code=404, detail="Không tìm thấy bài đọc (bài AI chưa lưu có thể đã bị xoá khi server khởi động lại).")
+        if art.get("origin", "seed") != "seed" and "saved" not in art:
+            art["saved"] = aid not in _RECENTLY_UNSAVED  # nằm trong practice_articles.json = đã lưu vĩnh viễn
         return {"article": art}
+
+    @router.post("/api/practice/articles/{aid}/save")
+    async def save_article(aid: str, payload: SaveArticleRequest, user: Dict[str, Any] = Depends(require_user)):
+        art = _find_article(aid) or _clean_client_article(payload.article, aid)
+        if not art:
+            raise HTTPException(status_code=404, detail="Không tìm thấy bài đọc để lưu.")
+        if art.get("origin", "seed") == "seed":
+            return {"saved": True, "durable": True}  # bài mẫu luôn có sẵn
+        art = {k: v for k, v in art.items() if k != "saved"}
+        _RECENTLY_UNSAVED.discard(aid)
+        _ensure_table()
+        conn = database.get_conn()
+        conn.execute(
+            """INSERT INTO practice_articles (id, exam, topic, title, data_json, created_by, created_at, saved)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+               ON CONFLICT(id) DO UPDATE SET saved = 1""",
+            (art["id"], art["exam"], art.get("topic", ""), art.get("title", ""), json.dumps(art, ensure_ascii=False),
+             user["id"], art.get("created_at") or datetime.now(timezone.utc).isoformat()))
+        conn.commit()
+        conn.close()
+        durable, warning = False, ""
+        if github_store.enabled():
+            try:
+                await github_store.add_article(art)
+                durable = True
+            except github_store.GitHubStoreError as exc:
+                warning = str(exc)
+        return {"saved": True, "durable": durable, "warning": warning}
+
+    @router.delete("/api/practice/articles/{aid}/save")
+    async def unsave_article(aid: str, _user: Dict[str, Any] = Depends(require_user)):
+        _RECENTLY_UNSAVED.add(aid)
+        _ensure_table()
+        conn = database.get_conn()
+        conn.execute("UPDATE practice_articles SET saved = 0 WHERE id = ?", (aid,))
+        conn.commit()
+        conn.close()
+        warning = ""
+        in_file = any(a.get("id") == aid for a in practice_bank.load_extra_articles())
+        if github_store.enabled() and aid.startswith("ai_"):
+            try:
+                await github_store.remove_article(aid)
+            except github_store.GitHubStoreError as exc:
+                warning = str(exc)
+        elif in_file:
+            warning = "Bài nằm trong practice_articles.json; hãy xoá thủ công trên GitHub hoặc cấu hình GITHUB_TOKEN."
+        return {"saved": False, "warning": warning}
 
     @router.post("/api/practice/articles/generate")
     async def generate(payload: GenerateArticleRequest, user: Dict[str, Any] = Depends(require_user)):
@@ -151,10 +255,15 @@ def create_practice_router(require_user: Callable, check_quota: Callable) -> API
         art["topic"] = payload.topic
         art["created_at"] = datetime.now(timezone.utc).isoformat()
         conn = database.get_conn()
-        conn.execute("INSERT INTO practice_articles (id, exam, topic, title, data_json, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        # Lưu tạm (saved = 0): đủ để chấm câu tự luận, nhưng KHÔNG hiện trong danh sách cho tới khi bấm "Lưu bài".
+        # Dọn bài chưa lưu quá 3 ngày.
+        conn.execute("DELETE FROM practice_articles WHERE saved = 0 AND created_at < ?",
+                     ((datetime.now(timezone.utc) - timedelta(days=3)).isoformat(),))
+        conn.execute("INSERT INTO practice_articles (id, exam, topic, title, data_json, created_by, created_at, saved) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
                      (art["id"], art["exam"], art["topic"], art["title"], json.dumps(art, ensure_ascii=False), user["id"], art["created_at"]))
         conn.commit()
         conn.close()
+        art["saved"] = False
         return {"article": art}
 
     @router.post("/api/practice/feedback")
@@ -164,7 +273,7 @@ def create_practice_router(require_user: Callable, check_quota: Callable) -> API
             container = next((e for e in practice_bank.all_exercises() if e["id"] == payload.source_id), None)
             items = (container or {}).get("items", [])
         else:
-            container = _find_article(payload.source_id)
+            container = _find_article(payload.source_id) or _clean_client_article(payload.article, payload.source_id)
             items = (container or {}).get("questions", [])
         if not container:
             raise HTTPException(status_code=404, detail="Không tìm thấy bài.")
